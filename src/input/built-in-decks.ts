@@ -10,7 +10,7 @@ import { pastCrossfader } from '../core/crossfader';
 import workletUrl from './deck-worklet.js?url';
 import type { RbDeckDelta, TrackMsg } from '../core/bridge-protocol';
 import type { DeckIndex, Section } from '../core/types';
-import { Flx4Panel, positionsIn, type Flx4Control } from './flx4';
+import { BEAT_JUMP, BEAT_LOOP, Flx4Panel, JUMP_PADS, LOOP_PADS, positionsIn, type Flx4Control } from './flx4';
 import { approach, clamp, clamp01 } from '../brain/util';
 
 export interface BuiltInHandlers {
@@ -28,10 +28,6 @@ const PHRASE: Record<Section, TrackMsg['phrases'][number]['kind']> = { silence: 
 /** platter ticks per revolution of the FLX4 */
 const TICKS_PER_TURN = 720;
 const TURNS_PER_SECOND = 33.333 / 60;
-/** what the pads do in the modes BEAT JUMP and BEAT LOOP, beats. In every other mode they are hot cues on the sections of the track */
-const JUMP_PADS = [-1, 1, -2, 2, -4, 4, -8, 8];
-const LOOP_PADS = [0.25, 0.5, 1, 2, 4, 8, 16, 32];
-const BEAT_JUMP = 2, BEAT_LOOP = 6;
 /** silence before the auto DJ starts a new set */
 const HANDOVER_SECONDS = 30;
 

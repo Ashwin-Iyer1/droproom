@@ -1,6 +1,9 @@
 /** Chrome for tests, measurements and pictures: without a window, silent, and on the real graphics card of this computer */
 import { chromium } from 'playwright-core';
 
+/** where a test serves the app. Chrome refuses to open some ports, for example 6000 and 6665, so it stays away from those */
+export const testPort = 8200 + (process.pid % 1100);
+
 const GRAPHICS = { win32: 'd3d11', darwin: 'metal', linux: 'vulkan' };
 export async function openBrowser(...more) {
   const args = ['--force_high_performance_gpu', `--use-angle=${GRAPHICS[process.platform] ?? 'default'}`, '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio', ...more];

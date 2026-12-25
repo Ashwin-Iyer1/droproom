@@ -243,6 +243,20 @@ describe('CrowdScheduler beat-locked rhythm & timing', () => {
     expect(duringBlackout.length).toBe(0);
   });
 
+  it('goes on clapping and calls for a drop that the DJ keeps waiting', () => {
+    const sched = new CrowdScheduler(5), dt = 1 / 60, heard: ScheduledVoice[] = [];
+    const show = makeGrooveState({ section: 'buildup', buildup: 0.9, dropIn: 0.02, dropWaits: true });
+    for (let i = 0; i < 60 * 15; i++) {
+      show.time += dt;
+      show.beat += (dt * show.bpm) / 60;
+      heard.push(...sched.update(show, show.time).voices);
+    }
+    expect(heard.filter((v) => v.category === 'clap_group').length).toBeGreaterThan(60);
+    expect(heard.filter((v) => v.category === 'whoop' || v.category === 'scream').length).toBeGreaterThan(2);
+    show.dropWaits = false;
+    expect(sched.update(show, show.time + 0.2).voices.filter((v) => v.category === 'clap_group')).toHaveLength(0);
+  });
+
   it('triggers "hey!" chants in the first bars of a strong drop, locked to the beat', () => {
     const sched = new CrowdScheduler(7);
     const sim = new SimShow();

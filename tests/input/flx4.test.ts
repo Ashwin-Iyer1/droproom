@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Flx4Decoder, Flx4Panel, positionsIn } from '../../src/input/flx4';
+import { Flx4Decoder, Flx4Panel, loopButton, positionsIn } from '../../src/input/flx4';
 
 /** message numbers from the official AlphaTheta list */
 describe('FLX4 decoder', () => {
@@ -33,6 +33,16 @@ describe('FLX4 decoder', () => {
   it('reads pads with bank and shift', () => {
     expect(d.decode([0x97, 0x03, 0x7f])).toEqual({ kind: 'pad', deck: 0, bank: 0, pad: 3, down: true, shift: false });
     expect(d.decode([0x9a, 0x65, 0x7f])).toEqual({ kind: 'pad', deck: 1, bank: 6, pad: 5, down: true, shift: true });
+  });
+  it('knows the loop buttons', () => {
+    const button = (...data: number[]) => loopButton(new Flx4Decoder().decode(data)!);
+    expect(button(0x90, 0x4d, 127)).toBe('4 beat/exit');
+    expect(button(0x91, 0x10, 127)).toBe('in');
+    expect(button(0x90, 0x11, 127)).toBe('out');
+    expect(button(0x90, 0x4d, 0)).toBeNull();
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map((pad) => button(0x97, 0x60 + pad, 127))).toEqual([0.25, 0.5, 1, 2, 4, 8, 16, 32]);
+    expect(button(0x97, 0x05, 127)).toBeNull();
+    expect(button(0x90, 0x0b, 127)).toBeNull();
   });
   it('reads the LOAD buttons', () => {
     expect(d.decode([0x96, 0x46, 0x7f])).toEqual({ kind: 'button', deck: 0, name: 'load', down: true });

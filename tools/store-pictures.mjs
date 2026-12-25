@@ -5,7 +5,7 @@
  *   node tools/store-pictures.mjs --only crowd,cover     some of them
  *   node tools/store-pictures.mjs --out tests/shots/new --title "NEW NAME" --line "You play. 1,200 people react."
  */
-import { openBrowser } from './browser.mjs';
+import { openBrowser, testPort } from './browser.mjs';
 import { createServer } from 'vite';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -26,7 +26,7 @@ const PICTURES = [
 ].filter((p) => !args.only || args.only.split(',').includes(p.name));
 
 const cacheDir = join(tmpdir(), `droproom-vite-${process.pid}`);
-const server = await createServer({ root: resolve(import.meta.dirname, '..'), cacheDir, logLevel: 'error', server: { host: '127.0.0.1', port: 5200 + (process.pid % 2000), strictPort: false, hmr: false, watch: null } });
+const server = await createServer({ root: resolve(import.meta.dirname, '..'), cacheDir, logLevel: 'error', server: { host: '127.0.0.1', port: testPort, strictPort: false, hmr: false, watch: null } });
 await server.listen();
 const browser = await openBrowser('--enable-gpu', '--hide-scrollbars');
 

@@ -42,7 +42,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   djName: '', quality: 'auto', crowdCount: 0, reduceFlashing: false, flashingAnswered: false, strobeIntensity: 1, colors: 'music', ownFrom: '#ff7a00', ownTo: '#ff0014', crowdVolume: 0.55, crowdMuted: false, crowdOutput: '',
-  demoVolume: 0.8, audioSource: 'rekordbox', lineInput: '', syncOffset: 20, delayPc: 90, delayController: 20, delayEars: -45, camera: 'pov', autoCamera: false, fov: 64, headMotion: true, hud: true, version: 2,
+  demoVolume: 0.8, audioSource: 'rekordbox', lineInput: '', syncOffset: 20, delayPc: 90, delayController: 20, delayEars: 0, camera: 'pov', autoCamera: false, fov: 64, headMotion: true, hud: true, version: 2,
 };
 
 /** what the light show may use, null = everything, chosen by the music */

@@ -126,7 +126,8 @@ export interface TrackMsg {
   mood: 'high' | 'mid' | 'low' | null;
   /** beat = 1-based index into the grid */
   phrases: Array<{ beat: number; endBeat: number; kind: PhraseKind; label: string }>;
-  cues: Array<{ index: number; t: number; hot: boolean; color: string | null; loop: boolean }>;
+  /** `end` = where the loop ends, only with `loop` */
+  cues: Array<{ index: number; t: number; hot: boolean; color: string | null; loop: boolean; end?: number | null }>;
   /** loudness overview, up to 600 points, 0..1. low = bass content */
   wave: { level: number[]; low: number[] };
   /**

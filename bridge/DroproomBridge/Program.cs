@@ -609,8 +609,8 @@ public static class Program
             Assert(track.Phrases[0].Kind == "intro" && track.Phrases[1].Kind == "up" && track.Phrases[2].Kind == "chorus", "PSSI phrase kind mapping");
             Assert(track.Phrases[0].Beat == 1 && track.Phrases[0].EndBeat == 3 && track.Phrases[2].EndBeat == 9, "PSSI beat boundaries");
             Assert(track.Cues.Length == 2, $"expected 2 cues, got {track.Cues.Length}");
-            Assert(track.Cues[0].Hot && track.Cues[0].Index == 0 && track.Cues[0].Color == "#FF2244" && !track.Cues[0].Loop, "PCO2 hot cue color");
-            Assert(track.Cues[1].Loop && Math.Abs(track.Cues[1].T - 2.0) < 0.001, "PCO2 loop cue");
+            Assert(track.Cues[0].Hot && track.Cues[0].Index == 0 && track.Cues[0].Color == "#FF2244" && !track.Cues[0].Loop && track.Cues[0].End is null, "PCO2 hot cue color");
+            Assert(track.Cues[1].Loop && Math.Abs(track.Cues[1].T - 2.0) < 0.001 && track.Cues[1].End is 4.0, "PCO2 loop cue");
             Assert(track.Wave.Level.Length == 600 && track.Wave.Low.Length == 600, "PWV6 600-pt overview");
             Assert(track.PerBeat.Low.Length == 8 && track.PerBeat.Level.Length == 8 && track.PerBeat.High.Length == 8, "PWV7 perBeat length matches grid");
             Assert(track.Env is { Rate: 75 } env && Convert.FromBase64String(env.Low).Length == 300 && Convert.FromBase64String(env.Level).Length == 300, "waveform over time: 75 values per second");

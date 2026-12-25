@@ -16,7 +16,7 @@ import { StageRuntime } from './core/runtime';
 import { createQuality, QUALITY_PRESETS } from './core/show-state';
 import { BridgeClient } from './input/bridge-client';
 import { BuiltInDecks } from './input/built-in-decks';
-import { Flx4Decoder, type Flx4Control } from './input/flx4';
+import { Flx4Decoder, loopButton, type Flx4Control } from './input/flx4';
 import { KnobMerge, type WindowValues } from './input/knob-merge';
 import { SystemSound } from './input/system-sound';
 import { WebMidi } from './input/web-midi';
@@ -85,6 +85,14 @@ function mirror(c: Flx4Control): void {
   knobs.controller(c, now);
   if (c.kind === 'deck') brain.decks[c.deck].apply(c.delta, now);
   if (c.kind === 'fx' && c.down && !effectSeen) brain.mixer.fxOn = !brain.mixer.fxOn;
+  if ('deck' in c) {
+    const d = brain.decks[c.deck], loop = loopButton(c);
+    if (loop) d.loopPressed(loop, now);
+    if (c.kind === 'jogTouch') d.hands.touch(c.down, d.playing);
+    else if (c.kind === 'jog') d.hands.turn(c.ticks, c.top);
+    else if (c.kind === 'pad' && c.down && !c.shift) d.hands.pad(c.bank, c.pad);
+    else if (c.kind === 'button' && c.name === 'cue' && c.down) d.hands.place();
+  }
   if (c.kind !== 'mixer') return;
   if (c.crossfader !== undefined) brain.mixer.crossfader = c.crossfader;
   if (c.fxDepth !== undefined) brain.mixer.fxDepth = c.fxDepth;
@@ -100,6 +108,8 @@ function follow({ decks: [one, two], mixer }: WindowValues, at: number): void {
 /** Mac and browser: the page listens to the computer and to the FLX4 by itself. When nobody can see the decks, the sound alone runs the show */
 const ears = listensItself ? new SystemSound((pcm, rate, at) => { if (mode === 'live') audio.push(pcm, rate, at); }) : null;
 const midi = listensItself ? new WebMidi(onMidi) : null;
+// rekordbox for the Mac draws its time only ten times a second
+if (ears) for (const d of brain.decks) d.slowDisplay = true;
 
 const bridge = new BridgeClient(findBridge, {
   onAudio: (pcm, rate, at) => { if (mode !== 'demo') audio.push(pcm, rate, at); },
@@ -135,13 +145,13 @@ function followRekordbox(): void {
 }
 
 /**
- * The PC plays the sound later than the controller does, and a Mac lets the app hear it before anybody else. What was measured last time is
- * the best first guess for tonight
+ * The PC plays the sound later than the controller does, and a Mac lets the app hear it at once. What was measured last time is the best
+ * first guess for tonight
  */
 let delayOf: 'delayPc' | 'delayController' | 'delayEars' | null = null;
 function followDelay(): void {
   const next = ears ? 'delayEars' : settings.audioSource === 'linein' || status?.rekordbox.pcMasterOut === false ? 'delayController' : 'delayPc';
-  if (next !== delayOf) { delayOf = next; brain.soundDelay.start(settings[next] / 1000, ears ? -0.15 : undefined); return; }
+  if (next !== delayOf) { delayOf = next; brain.soundDelay.start(settings[next] / 1000); return; }
   const found = Math.round(brain.soundDelay.seconds * 1000);
   if (brain.soundDelay.measured && Math.abs(found - settings[next]) > 3) { settings[next] = found; saveSettings(settings); }
 }

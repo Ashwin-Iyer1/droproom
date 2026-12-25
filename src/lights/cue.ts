@@ -257,6 +257,7 @@ export class CueEngine {
   };
 
   private lastTime = -1;
+  private calm = false;
   private cutSwapUntil = -1;
   private cutParity = 0;
   private fxAccentTime = -10;
@@ -318,6 +319,8 @@ export class CueEngine {
   }
 
   private accent(time: number, strength: number): void {
+    // somebody who drums on the pads must not make the room flicker
+    if (this.calm && time - this.fxAccentTime < 0.6 && time >= this.fxAccentTime) return;
     this.fxAccentTime = time;
     this.fxAccentStrength = clamp01(strength);
   }
@@ -353,7 +356,7 @@ export class CueEngine {
     this.lastTime = show.time;
 
     const f = this.frame;
-    const calm = quality.reduceFlashing;
+    const calm = this.calm = quality.reduceFlashing;
     const bps = (show.bpm > 10 ? show.bpm : 128) / 60;
     const locked = show.beatConfidence >= 0.3;
     const beat = locked ? show.beat : show.time * bps;

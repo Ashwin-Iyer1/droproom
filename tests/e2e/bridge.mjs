@@ -4,7 +4,7 @@
  *   node tests/e2e/bridge.mjs --part flx4|rekordbox [--shots tests/shots/bridge]     exit code 1 when a check fails
  * The two parts do not depend on each other: run them at the same time to finish sooner.
  */
-import { openBrowser } from '../../tools/browser.mjs';
+import { openBrowser, testPort } from '../../tools/browser.mjs';
 import { createServer } from 'vite';
 import { mkdirSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -14,7 +14,7 @@ const shots = process.argv.includes('--shots') ? resolve(process.argv[process.ar
 if (shots) mkdirSync(dirname(shots), { recursive: true });
 const part = process.argv.includes('--part') ? process.argv[process.argv.indexOf('--part') + 1] : 'all';
 const cacheDir = join(tmpdir(), `droproom-vite-${process.pid}`);
-const server = await createServer({ root: resolve(import.meta.dirname, '../..'), cacheDir, logLevel: 'error', server: { host: '127.0.0.1', port: 5200 + (process.pid % 2000), hmr: false, watch: null } });
+const server = await createServer({ root: resolve(import.meta.dirname, '../..'), cacheDir, logLevel: 'error', server: { host: '127.0.0.1', port: testPort, hmr: false, watch: null } });
 await server.listen();
 const browser = await openBrowser();
 let failed = 0;

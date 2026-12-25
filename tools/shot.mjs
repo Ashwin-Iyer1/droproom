@@ -12,7 +12,7 @@
  *   --keys "Digit2" presses keys first, and the frame times between two pictures are printed.
  * Writes <out>-<cam>-t<t>.png and prints console errors, module faults and timings. Exit code 1 if a module failed.
  */
-import { openBrowser } from './browser.mjs';
+import { openBrowser, testPort } from './browser.mjs';
 import { createServer } from 'vite';
 import { mkdirSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -29,7 +29,7 @@ mkdirSync(dirname(out), { recursive: true });
 const root = resolve(import.meta.dirname, '..');
 const cacheDir = join(tmpdir(), `droproom-vite-${process.pid}`);
 const started = Date.now();
-const server = await createServer({ root, cacheDir, logLevel: 'error', server: { host: '127.0.0.1', port: 5200 + (process.pid % 2000), strictPort: false, hmr: false, watch: null } });
+const server = await createServer({ root, cacheDir, logLevel: 'error', server: { host: '127.0.0.1', port: testPort, strictPort: false, hmr: false, watch: null } });
 await server.listen();
 const { port } = server.httpServer.address();
 

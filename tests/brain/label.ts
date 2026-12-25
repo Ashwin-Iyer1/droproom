@@ -14,10 +14,14 @@ export interface LabelOptions {
   drawStalls: number; drawStallMax: number;
   /** share of readings that are late, and how late at most */
   readStalls: number; readStallMax: number;
+  /** seconds between two redraws and between two readings, if they differ from a PC's */
+  drawEvery?: number; readEvery?: number;
 }
 export const NORMAL_PC: LabelOptions = { drawStalls: 0.01, drawStallMax: 0.12, readStalls: 0.02, readStallMax: 0.08 };
 /** a PC that is rendering a club next to rekordbox */
 export const BUSY_PC: LabelOptions = { drawStalls: 0.03, drawStallMax: 0.2, readStalls: 0.05, readStallMax: 0.16 };
+/** rekordbox on a Mac draws the time only ten times a second, but it can be read as often as one likes */
+export const MAC: LabelOptions = { ...NORMAL_PC, drawEvery: 0.1003, readEvery: 0.0176 };
 
 export class PretendLabel {
   private shown = -1;
@@ -30,10 +34,10 @@ export class PretendLabel {
   step(now: number, position: number): LabelReading | null {
     if (now >= this.nextDraw || this.shown < 0) {
       this.shown = Math.floor(Math.max(0, position) * 10 + 1e-7) / 10;
-      this.nextDraw = now + (this.rnd() < this.o.drawStalls ? 0.04 + this.rnd() * this.o.drawStallMax : 1 / 30);
+      this.nextDraw = now + (this.rnd() < this.o.drawStalls ? 0.04 + this.rnd() * this.o.drawStallMax : this.o.drawEvery ?? 1 / 30);
     }
     if (now < this.nextRead) return null;
-    this.nextRead = now + 0.04 + this.rnd() * 0.006 + (this.rnd() < this.o.readStalls ? this.rnd() * this.o.readStallMax : 0);
+    this.nextRead = now + (this.o.readEvery ?? 0.04) + this.rnd() * 0.006 + (this.rnd() < this.o.readStalls ? this.rnd() * this.o.readStallMax : 0);
     return { label: this.shown, time: now };
   }
 }

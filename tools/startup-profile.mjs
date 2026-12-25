@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /** Shows what blocks the main thread while the app starts: slow shader programs, texture uploads.   node tools/startup-profile.mjs */
-import { openBrowser } from './browser.mjs';
+import { openBrowser, testPort } from './browser.mjs';
 import { createServer } from 'vite';
 import { rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 
 const cacheDir = join(tmpdir(), `droproom-vite-${process.pid}`);
-const server = await createServer({ root: resolve(import.meta.dirname, '..'), cacheDir, logLevel: 'error', server: { host: '127.0.0.1', port: 5200 + (process.pid % 2000), hmr: false, watch: null } });
+const server = await createServer({ root: resolve(import.meta.dirname, '..'), cacheDir, logLevel: 'error', server: { host: '127.0.0.1', port: testPort, hmr: false, watch: null } });
 await server.listen();
 const browser = await openBrowser();
 try {

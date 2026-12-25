@@ -9,6 +9,12 @@ import type * as THREE from 'three';
 
 export type DeckIndex = 0 | 1;
 
+/**
+ * A loop button of the controller: begin or end of a loop, a pad that starts so many beats and ends them when it is pressed again, or
+ * 4 BEAT/EXIT, which starts four beats and ends every loop
+ */
+export type LoopButton = 'in' | 'out' | '4 beat/exit' | number;
+
 /** One deck as the crowd should perceive it. All numbers are already normalised. */
 export interface DeckState {
   loaded: boolean;
@@ -72,6 +78,13 @@ export interface ShowState {
   barPhase: number;     // 0..1 over 4 beats
   phrasePhase: number;  // 0..1 over 32 beats
   beatConfidence: number; // 0..1, below ~0.3 animate freely instead of locking to the beat
+  /**
+   * whole beats that `beat` has jumped over so far, to line up with the bars and phrases of a new place in the track. Nobody has heard them:
+   * whatever moves smoothly follows `beat - skipped`, which never jumps
+   */
+  skipped: number;
+  /** beats since the phrase of the track began. Stands still while a loop keeps the story waiting */
+  phraseBeat: number;
 
   // audio (all 0..1, auto-gained so that a typical club master sits around 0.6-0.8)
   level: number;
@@ -89,8 +102,10 @@ export interface ShowState {
   sectionTime: number;  // seconds since the section began
   /** 0..1 tension. Rises through a build-up, 1 right before the drop, 0 otherwise */
   buildup: number;
-  /** beats until the next expected drop, Infinity if unknown */
+  /** beats until the next expected drop, Infinity if unknown. Never goes back in a loop */
   dropIn: number;
+  /** the DJ keeps the drop waiting, with a loop or by holding the bass back: nobody knows when it comes */
+  dropWaits: boolean;
   /** 1 at the drop, decays to 0 over roughly 16 bars */
   dropEnergy: number;
   /** 0..1 how hard the room is going right now (smooth) */

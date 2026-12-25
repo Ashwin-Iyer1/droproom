@@ -6,7 +6,7 @@
  * Prints one line per beat: the brightest and the darkest moment of each half beat (0..255, sRGB) in the part of the picture given by --area.
  * At the end: flashes per second as WCAG 2.3.1 counts them (relative luminance up and down by 0.1 or more), the worst of 12 picture tiles.
  */
-import { openBrowser } from './browser.mjs';
+import { openBrowser, testPort } from './browser.mjs';
 import { createServer } from 'vite';
 import { rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -18,7 +18,7 @@ const from = Number(args.from ?? 318), beats = Number(args.beats ?? 34);
 const [width, height] = String(args.size ?? '1280x720').split('x').map(Number);
 const area = String(args.area ?? '0.1,0.42,0.9,0.68').split(',').map(Number);
 const cacheDir = join(tmpdir(), `droproom-vite-${process.pid}`);
-const server = await createServer({ root: resolve(import.meta.dirname, '..'), cacheDir, logLevel: 'error', server: { host: '127.0.0.1', port: 5200 + (process.pid % 2000), hmr: false, watch: null } });
+const server = await createServer({ root: resolve(import.meta.dirname, '..'), cacheDir, logLevel: 'error', server: { host: '127.0.0.1', port: testPort, hmr: false, watch: null } });
 await server.listen();
 const browser = await openBrowser();
 try {

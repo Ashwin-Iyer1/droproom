@@ -28,6 +28,8 @@ export interface TrackStructure {
   phraseStarts: number[];
   /** expected bass per beat, 0..1 */
   bass: Float32Array;
+  /** the same for the eight beats before or after, whichever has more: does the record drive the room here? A fill of one beat changes nothing */
+  drive: Float32Array;
   /** expected loudness per beat, 0..1 */
   level: Float32Array;
 }
@@ -182,7 +184,7 @@ export function analyseTrack(track: TrackMsg): TrackStructure | null {
       segments.splice(i, 1);
     }
   }
-  return { beats: n, drops, segments, phraseStarts, bass, level };
+  return { beats: n, drops, segments, phraseStarts, bass, drive: bass.map((_, b) => Math.max(bassSum.mean(b - 8, b), bassSum.mean(b, b + 8))), level };
 }
 
 export function sectionAtBeat(structure: TrackStructure, beat: number): Segment | null {

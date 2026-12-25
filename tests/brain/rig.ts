@@ -110,8 +110,6 @@ export class Rig {
   audioFeed = true;
   /** seconds the sound is behind the decks, like PC MASTER OUT */
   soundDelay = 0;
-  /** seconds the time in the window is behind the decks. On a Mac the app hears the sound earlier than that */
-  displayLate = 0;
   /** beats by which the audio engine has the wrong idea of the beat */
   engineError = 0;
   /** set to false to imitate rekordbox not being readable */
@@ -147,7 +145,7 @@ export class Rig {
     this.decks.forEach((d, i) => {
       if (!d.track) return;
       for (let k = 3; k >= 0; k--) {
-        const r = this.labels[i].step(this.now - (k * dt) / 4, d.position - ((k * dt) / 4 + this.displayLate) * d.speed());
+        const r = this.labels[i].step(this.now - (k * dt) / 4, d.position - (k * dt * d.speed()) / 4);
         if (!r) continue;
         const age = this.rnd() * 6, { low, cfx, fader, bpm } = d, crossfader = this.crossfader;
         const sent = r.time + age / 1000;

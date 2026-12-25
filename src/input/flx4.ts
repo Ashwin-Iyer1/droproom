@@ -4,7 +4,7 @@
  * Message numbers: official AlphaTheta "DDJ-FLX4 List of MIDI messages", see docs/reference.
  */
 import type { RbDeckDelta } from '../core/bridge-protocol';
-import type { DeckIndex } from '../core/types';
+import type { DeckIndex, LoopButton } from '../core/types';
 
 export type Flx4Control =
   | { kind: 'deck'; deck: DeckIndex; delta: RbDeckDelta }
@@ -52,6 +52,19 @@ const BUTTONS: Record<number, 'play' | 'cue' | 'sync' | 'shift' | 'loopIn' | 'lo
   0x0b: 'play', 0x0c: 'cue', 0x58: 'sync', 0x3f: 'shift', 0x10: 'loopIn', 0x11: 'loopOut', 0x4d: 'beatLoop',
 };
 const EQ: Record<number, 'hi' | 'mid' | 'low'> = { 0x07: 'hi', 0x0b: 'mid', 0x0f: 'low' };
+
+/** the pads in rekordbox's modes BEAT JUMP and BEAT LOOP, beats */
+export const JUMP_PADS = [-1, 1, -2, 2, -4, 4, -8, 8];
+export const LOOP_PADS = [0.25, 0.5, 1, 2, 4, 8, 16, 32];
+export const BEAT_JUMP = 2, BEAT_LOOP = 6;
+
+const LOOP_BUTTONS: Partial<Record<string, LoopButton>> = { loopIn: 'in', loopOut: 'out', beatLoop: '4 beat/exit' };
+
+/** the loop button that was pressed with this message, or null */
+export function loopButton(c: Flx4Control): LoopButton | null {
+  if (c.kind === 'button') return (c.down && LOOP_BUTTONS[c.name]) || null;
+  return c.kind === 'pad' && c.down && !c.shift && c.bank === BEAT_LOOP ? LOOP_PADS[c.pad] : null;
+}
 
 export class Flx4Decoder {
   /** high bytes of the 14-bit controls, waiting for their low byte */

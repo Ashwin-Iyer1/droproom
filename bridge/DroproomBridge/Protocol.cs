@@ -324,7 +324,8 @@ public sealed class RbMsg
 
 public sealed record TrackBeats(double[] T, int[] N);
 public sealed record TrackPhrase(int Beat, int EndBeat, string Kind, string Label);
-public sealed record TrackCue(int Index, double T, bool Hot, string? Color, bool Loop);
+/// <summary>End = where the loop ends, null for a cue without a loop.</summary>
+public sealed record TrackCue(int Index, double T, bool Hot, string? Color, bool Loop, double? End = null);
 public sealed record TrackWave(double[] Level, double[] Low);
 public sealed record TrackPerBeat(double[] Low, double[] Level, double[] High);
 /// <summary>Waveform over time. Low and Level are base64, one byte per value.</summary>

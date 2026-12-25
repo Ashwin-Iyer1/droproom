@@ -11,9 +11,9 @@ export function createDeckState(): DeckState {
 export function createShowState(): ShowState {
   return {
     time: 0, dt: 0,
-    bpm: 0, beat: 0, beatPhase: 0, barPhase: 0, phrasePhase: 0, beatConfidence: 0,
+    bpm: 0, beat: 0, beatPhase: 0, barPhase: 0, phrasePhase: 0, beatConfidence: 0, skipped: 0, phraseBeat: 0,
     level: 0, bass: 0, mid: 0, high: 0, kick: 0, snare: 0, hat: 0, spectrum: new Float32Array(64),
-    section: 'silence', sectionTime: 0, buildup: 0, dropIn: Infinity, dropEnergy: 0, energy: 0, hype: 0.42, confusion: 0,
+    section: 'silence', sectionTime: 0, buildup: 0, dropIn: Infinity, dropWaits: false, dropEnergy: 0, energy: 0, hype: 0.42, confusion: 0,
     filter: 0, bassCut: 0, scratch: 0, loop: { beats: 0, start: 0 },
     decks: [createDeckState(), createDeckState()],
     mixer: { crossfader: 0, fxDepth: 0, fxOn: false, blend: 0.5 },

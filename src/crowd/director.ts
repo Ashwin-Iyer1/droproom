@@ -487,7 +487,7 @@ export class CrowdDirector {
       this.frozen[i] = 0;
       this.wasFrozen[i] = 0;
       this.context[i] = -1;
-      this.clock[i] = this.show.beat;
+      this.clock[i] = this.show.beat - this.show.skipped;
       this.shoulderBlend[i] = this.shoulderActive;
       this.moshBlend[i] = this.moshOpen;
       this.lookUntil[i] = 0;
@@ -563,7 +563,8 @@ export class CrowdDirector {
     }
     // a rider moves with the one below
     const offset = p.carrierId >= 0 ? this.people[p.carrierId].timingOffsetSec : p.timingOffsetSec;
-    const target = show.beat - offset * this.lazy;
+    // nobody dances the beats that the counter only jumped over
+    const target = show.beat - show.skipped - offset * this.lazy;
     if (this.wasFrozen[i] === 1) {
       // jump to the music, but let the layers that are fading out go on from where they stood
       const back = old - target;
@@ -678,7 +679,8 @@ export class CrowdDirector {
       this.blend0[i] = 0;
       this.rate0[i] = 1 / clamp(this.pBlend, 0.1, 1);
       // calm people are anywhere in their loop, dancers start on another pair of beats, jumpers all leave the floor together
-      this.shift0[i] = calm ? roll[2] * 8 : goal === 'jump' || goal === 'jumpWild' || goal === 'crouch' || goal === 'carry' || goal === 'shoulderRide' ? 0 : Math.floor(roll[2] * 4) * 2;
+      const together = goal === 'jump' || goal === 'jumpWild' || goal === 'crouch' || goal === 'carry' || goal === 'shoulderRide';
+      this.shift0[i] = calm ? roll[2] * 8 : (together ? 0 : Math.floor(roll[2] * 4) * 2) + (this.show.skipped % 8) * this.pSpeed; // a new move begins with the bar of the music
     }
     this.out.currentGoal[i] = goal;
     this.out.overlayGoal[i] = this.pOver;

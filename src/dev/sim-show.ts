@@ -93,7 +93,7 @@ export class SimShow {
     const { section, start } = sectionAt(b);
     const bi = Math.floor(b), p = b - bi;
 
-    s.bpm = SIM_BPM; s.beat = total; s.beatPhase = p; s.barPhase = (b % 4) / 4; s.phrasePhase = (b % 32) / 32; s.beatConfidence = 1;
+    s.bpm = SIM_BPM; s.beat = total; s.beatPhase = p; s.barPhase = (b % 4) / 4; s.phrasePhase = (b % 32) / 32; s.phraseBeat = b % 32; s.beatConfidence = 1;
     s.section = section; s.sectionTime = (b - start) / BPS;
 
     const bd = section === 'breakdown', bu = section === 'buildup', dr = section === 'drop';

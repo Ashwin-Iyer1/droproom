@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LabelMotion } from '../../src/brain/motion';
 import { BUSY_PC, NORMAL_PC, PretendLabel, type LabelOptions } from './label';
+import { kicksOf, readings, STEADY, WRONG_TEMPO, type Recording } from './mac-display';
 
 interface Result { hands: number; stops: number; jumps: Array<{ at: number; delta: number }>; errors: number[]; modes: Array<{ at: number; mode: string }> }
 /** plays `seconds` with the given speed. `move` may displace the record, like a hot cue does */
@@ -76,5 +77,40 @@ describe('the hands of the DJ', () => {
   });
   it('sees loops of one beat and longer as jumps back', () => {
     for (const beats of [1, 2, 4]) { const length = beats * 0.4918; for (const r of all(NORMAL_PC, 7, () => 1, () => loop(length))) { expect(r.hands).toBe(0); expect(r.jumps.length).toBeGreaterThanOrEqual(Math.floor(4 / length) - 1); } }
+  });
+});
+
+describe('rekordbox on a Mac, which draws the time ten times a second', () => {
+  /** plays what was read from a real set. How far off is the place in the track at every kick that was heard? Milliseconds */
+  function replay(rec: Recording): { errors: number[]; modes: string[]; jumps: number } {
+    const m = new LabelMotion(), kicks = kicksOf(rec), errors: number[] = [], modes: string[] = [];
+    m.slow = true;
+    let k = 0, jumps = 0;
+    for (const [t, label] of readings(rec)) {
+      for (; k < kicks.length && kicks[k] <= t; k++) {
+        const off = (m.position(kicks[k]) - rec.beat) / 0.5;
+        errors.push((off - Math.round(off)) * 500);
+      }
+      m.read(label, t, 1);
+      jumps += m.takeJumps().length;
+      if (m.mode !== modes[modes.length - 1]) modes.push(m.mode);
+    }
+    return { errors, modes, jumps };
+  }
+  it('is followed to a hundredth of a second', () => {
+    const { errors, modes, jumps } = replay(STEADY);
+    expect(errors.length).toBeGreaterThan(100);
+    expect(Math.abs(share(errors, 0.5))).toBeLessThan(10);
+    expect(share(errors, 0.05)).toBeGreaterThan(-20);
+    expect(share(errors, 0.95)).toBeLessThan(20);
+    expect(modes).toEqual(['stopped', 'running']);
+    expect(jumps).toBe(0);
+  });
+  it('is not mistaken for a hand when the tempo display is dead', () => {
+    const { errors, modes, jumps } = replay(WRONG_TEMPO);
+    expect(share(errors, 0.05)).toBeGreaterThan(-60);
+    expect(share(errors, 0.95)).toBeLessThan(60);
+    expect(modes).toEqual(['stopped', 'running']);
+    expect(jumps).toBe(0);
   });
 });

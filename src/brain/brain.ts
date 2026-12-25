@@ -29,6 +29,8 @@ const SETTLED = 0.3;
 const CUT_BEATS = 8;
 /** the counter reaches a multiple of 32 so shortly before a real phrase start: only the real one counts */
 const PHRASE_SOON = 12;
+/** the counter is lined up with the phrases of another record after it has led for so long, beats. A drop does it at once */
+const NEW_LEAD = 4;
 
 export class ShowBrain {
   readonly state: ShowState = createShowState();
@@ -111,7 +113,8 @@ export class ShowBrain {
     else if (!features.silent) this.heardOnce = true;
     const g = this.gestures, n = this.narrator;
     // the display is ahead of the sound: from here on every position is what can be heard at this moment
-    for (const d of this.decks) d.update(now + lead - (d.exactly ? 0 : this.soundDelay.seconds));
+    for (const d of this.decks) d.hands.update(dt);
+    for (const d of this.decks) { if (d.exactly) d.update(now + lead); else d.update(now + lead - this.soundDelay.seconds, now); }
 
     // no sound has ever arrived although a deck is running with its fader up: trust rekordbox alone
     const loudDeck = this.decksKnown && Math.max(g.audible[0], g.audible[1]) > 0.3;
@@ -123,14 +126,16 @@ export class ShowBrain {
     const lead1 = this.decks[g.dominant];
     const heard = g.audible[0] + g.audible[1] > 0.02 ? g.audible[g.dominant] : 0;
     this.sendHint(now + lead, heard);
-    this.clock.update(audioOk ? features : NO_AUDIO, this.decksKnown && heard > 0.1 ? lead1 : null, dt);
+    // a record that is cut away for a moment goes on counting
+    this.unheard = heard > 0 ? 0 : this.unheard + (dt * (this.clock.bpm || 120)) / 60;
+    this.clock.update(audioOk ? features : NO_AUDIO, this.decksKnown && (heard > 0.1 || (heard === 0 && this.unheard < CUT_BEATS)) ? lead1 : null, dt);
 
     this.measureDelay(onsets, dt);
-    this.unheard = heard > 0 ? 0 : this.unheard + (dt * (this.clock.bpm || 120)) / 60;
 
     const plan = this.unheard < CUT_BEATS ? this.plan(lead1) : null;
-    // a record under a hand runs through half the track within a second: the story waits until it plays again
-    this.handsOff = plan && (lead1.motion.mode === 'hand' || g.isScratching(g.dominant)) ? 0 : this.handsOff + dt;
+    // a record under a hand runs through half the track within a second: the story waits until it plays again. A very short loop only looks like a hand
+    const grabbed = g.isScratching(g.dominant) || lead1.hands.holding || (lead1.motion.mode === 'hand' && !g.isLooping(g.dominant) && !lead1.loops.waiting);
+    this.handsOff = plan && grabbed ? 0 : this.handsOff + dt;
     const hand = plan !== null && this.handsOff < SETTLED;
     n.update(plan, features, onsets, heard, this.decksKnown ? g.ownCut[g.dominant] : 0, audioOk, loudDeck, dt, this.clock.bpm, this.emit, hand);
     // the bass that comes back with a drop is the drop
@@ -153,13 +158,14 @@ export class ShowBrain {
     if (Math.abs(now - this.lastHint) < HINT_INTERVAL) return;
     const since = clamp(now - this.lastHint, 0, 1);
     this.lastHint = now;
-    const d = this.decks[this.gestures.dominant];
-    const bar = this.decksKnown && heard > AUDIBLE_GRID ? d.barBeat() : null;
+    // while the leading record is cut away, the other one is what can be heard
+    const { audible, dominant } = this.gestures, i = heard > 0 ? dominant : dominant === 0 ? 1 : 0, d = this.decks[i];
+    const bar = this.decksKnown && audible[i] > AUDIBLE_GRID ? d.barBeat() : null;
     if (bar !== null && d.raw.bpm > 0) {
       this.withoutGrid = 0;
       if (!d.steady) return; // a hand on the platter: the engine keeps counting by itself
       this.hinted = true;
-      this.audio.setClock({ bpm: d.raw.bpm, beat: bar, time: now, confidence: clamp01(0.5 + heard * 0.5) });
+      this.audio.setClock({ bpm: d.raw.bpm, beat: bar, time: now, confidence: clamp01(0.5 + audible[i] * 0.5) });
       return;
     }
     // a track without analysis: the engine has to find the tempo itself
@@ -170,7 +176,7 @@ export class ShowBrain {
   /** every kick of a deck that plays alone tells how far the sound is behind the display */
   private measureDelay(onsets: readonly AudioOnset[], dt: number): void {
     const g = this.gestures, i = g.dominant, d = this.decks[i];
-    const clear = this.decksKnown && !d.exactly && d.waveform !== null && d.steady && !g.isLooping(i) && i === this.clearDeck
+    const clear = this.decksKnown && !d.exactly && d.waveform !== null && d.steady && d.motion.certain && !g.isLooping(i) && i === this.clearDeck
       && g.audible[i] > 0.2 && g.audible[1 - i] < 0.03 && g.bassCut < 0.3 && Math.abs(g.filter) < 0.15;
     this.clearDeck = i;
     this.clearFor = clear ? this.clearFor + dt : 0;
@@ -183,25 +189,27 @@ export class ShowBrain {
     const grid = deck.gridBeat();
     if (grid === null) return null;
     // the grid knows which beat it is, the kick drum in the sound knows exactly when: together they put the drop on the beat
-    const late = wrap(this.clock.beat - grid, 1);
+    const late = wrap(this.clock.beat - grid - deck.loops.extra, 1);
     const beat = deck.steady && this.clock.confidence > 0.5 && Math.abs(late) < 0.36 ? grid + late : grid;
     const id = `${this.gestures.dominant}:${deck.raw.title ?? ''}`;
     if (id !== this.lastPlanId) { this.lastPlanId = id; this.palettes.seedFrom(deck.raw.title ?? ''); }
-    return { structure: deck.structure, beat, id, looping: this.gestures.isLooping(this.gestures.dominant) };
+    const { loops } = deck;
+    return { structure: deck.structure, beat, told: loops.tell(beat), waits: loops.waiting, place: loops.place, id, looping: this.gestures.isLooping(this.gestures.dominant), turning: deck.playing };
   }
 
   private followPhrases(plan: Plan | null, hand: boolean): void {
     const dropped = this.events.some((e) => e.type === 'drop');
     this.phraseIn = Infinity;
     if (hand && !dropped) return;
-    if (plan && !plan.looping) {
-      const starts = plan.structure.phraseStarts;
+    if (plan && (plan.waits || !plan.looping)) {
+      const starts = plan.structure.phraseStarts, at = plan.told;
       let k = starts.length - 1;
-      while (k > 0 && starts[k] > plan.beat + 0.05) k--;
-      const since = Math.max(0, plan.beat - starts[k]);
-      this.clock.alignPhrase(starts[k], Math.floor(since + 0.05), dropped);
+      while (k > 0 && starts[k] > at + 0.05) k--;
+      const since = Math.max(0, at - starts[k]);
+      // a loop at the end of a phrase touches the next one each time. Only a record that has left the loop begins a new phrase
+      if (dropped || (!plan.waits && this.gestures.lead.since > NEW_LEAD)) this.clock.alignPhrase(starts[k], Math.floor(since + 0.05), dropped);
       this.clock.phraseBeat = since;
-      if (k + 1 < starts.length) this.phraseIn = starts[k + 1] - plan.beat;
+      if (k + 1 < starts.length) this.phraseIn = starts[k + 1] - at;
     } else if (dropped) {
       this.clock.restartPhrase();
       this.clock.phraseBeat = 0;
@@ -244,7 +252,7 @@ export class ShowBrain {
   private writeAudio(f: AudioFeatures, audioOk: boolean, plan: Plan | null): void {
     const s = this.state, c = this.clock;
     s.bpm = c.bpm; s.beat = c.beat; s.beatPhase = mod(c.beat, 1); s.barPhase = mod(c.beat, 4) / 4; s.phrasePhase = mod(c.beat, 32) / 32;
-    s.beatConfidence = c.confidence;
+    s.beatConfidence = c.confidence; s.skipped = c.jumped; s.phraseBeat = c.phraseBeat;
     const locked = c.confidence > 0.5;
     if (audioOk) {
       s.level = f.level; s.bass = f.bass; s.mid = f.mid; s.high = f.high;
@@ -278,7 +286,7 @@ export class ShowBrain {
       this.brokeOff = s.section !== 'outro' && s.time - this.leftAt > 3;
       if (this.brokeOff) s.confusion = Math.max(s.confusion, 0.25);
     }
-    s.section = n.section; s.sectionTime = n.sectionTime; s.buildup = n.buildup; s.dropIn = n.dropIn; s.dropEnergy = n.dropEnergy;
+    s.section = n.section; s.sectionTime = n.sectionTime; s.buildup = n.buildup; s.dropIn = n.dropIn; s.dropWaits = n.dropWaits; s.dropEnergy = n.dropEnergy;
     s.blackout = Math.max(n.blackout, s.manual.blackout ? 1 : 0);
     s.filter = g.filter; s.bassCut = g.bassCut; s.scratch = g.scratch;
 
@@ -300,14 +308,14 @@ export class ShowBrain {
     const target = clamp01(base * (0.75 + 0.3 * s.level) - 0.14 * g.bassCut - 0.4 * g.confusion);
     s.energy = this.events.some((e) => e.type === 'drop') ? 1 : approach(s.energy, target, dt, target > s.energy ? 0.35 : 1.1);
 
-    s.mixer.crossfader = this.mixer.crossfader; s.mixer.fxDepth = this.mixer.fxDepth; s.mixer.fxOn = this.mixer.fxOn ?? false; s.mixer.blend = g.blend;
+    s.mixer.crossfader = this.mixer.crossfader; s.mixer.fxDepth = this.mixer.fxDepth; s.mixer.fxOn = this.mixer.fxOn ?? false; s.mixer.blend = g.lead.blend;
     const loop = g.audible[g.dominant] > 0.2 ? g.loopBeats(g.dominant, this.clock.bpm) : 0;
     // loops snap to the beat, and it takes a moment to notice that the record has jumped
     if (loop !== s.loop.beats) { s.loop.beats = loop; s.loop.start = loop > 0 ? Math.round(this.clock.beat / Math.min(1, loop)) * Math.min(1, loop) : 0; }
     for (const i of [0, 1] as const) {
       this.decks[i].write(s.decks[i], this.mixer.crossfader, i, dt, this.clock.beat);
       s.decks[i].looping = g.isLooping(i);
-      s.decks[i].jogTouched = g.isScratching(i);
+      s.decks[i].jogTouched = g.isScratching(i) || this.decks[i].hands.holding;
     }
   }
 }

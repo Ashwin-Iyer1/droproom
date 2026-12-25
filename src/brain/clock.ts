@@ -15,6 +15,8 @@ export class ShowClock {
   confidence = 0;
   /** beats since the current phrase began */
   phraseBeat = 0;
+  /** all the beats that were skipped so far */
+  jumped = 0;
   private barDoubt = 0;
   private phraseStart: number | null = null;
   private skipped = 0;
@@ -24,7 +26,7 @@ export class ShowClock {
 
   /** whole beats the counter was moved forward by since the last call. They were not played, so they are not beats of the music */
   takeSkipped(): number { const n = this.skipped; this.skipped = 0; return n; }
-  private skip(beats: number): void { this.beat += beats; this.skipped += beats; }
+  private skip(beats: number): void { this.beat += beats; this.skipped += beats; this.jumped += beats; }
 
   /** `deck` = the deck the crowd hears, or null */
   update(features: AudioFeatures, deck: DeckTracker | null, dt: number): void {

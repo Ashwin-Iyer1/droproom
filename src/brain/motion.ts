@@ -12,7 +12,13 @@
  *   - they fit no line at that speed          -> a hand is on the platter
  *   - the label stands still                  -> the deck was stopped
  */
-export interface DeckJump { delta: number; from: number; to: number }
+export interface DeckJump {
+  delta: number; from: number; to: number;
+  /** the place where the record would have been when the first reading did not fit any more: the jump happened there or a moment earlier */
+  seen: number;
+  /** nobody has moved the record: rekordbox itself stood still for a moment */
+  stall: boolean;
+}
 export type MotionMode = 'stopped' | 'running' | 'hand';
 
 export interface Motion {
@@ -23,6 +29,8 @@ export interface Motion {
   readonly handRange: number;
   /** the last readings do not fit the picture, but it is not clear yet what happened */
   readonly unsure: boolean;
+  /** the position is right to a few hundredths of a second */
+  readonly certain: boolean;
   position(now: number): number;
   takeJumps(): readonly DeckJump[];
   reset(): void;
@@ -41,11 +49,78 @@ const CLEAR_JUMP = 0.42;
 /** without any reading for this long nothing is known any more */
 const LOST = 1.2;
 const EPS = 1e-6;
+/** no two clocks run at exactly the same speed, and the tempo is shown with two decimals only: old knowledge fades, seconds per second */
+const FADE = 0.0002;
+/** a new tempo is read up to this long after it began, seconds */
+const TEMPO_LATE = 0.7;
+
+/** of three proofs the one in the middle: a single wrong time stamp proves nothing */
+const middle = (v: readonly number[], careful: (...v: number[]) => number): number => (v.length < 3 ? careful(...v) : v[0] + v[1] + v[2] - Math.max(...v) - Math.min(...v));
+
+/**
+ * TWO LIMITS, for a display that is drawn only ten times a second, like that of rekordbox on a Mac. There a tenth of a second appears up to
+ * a tenth too late, and for many seconds always equally late, so the furthest reading of the last moments is wrong by the same amount.
+ * But every new label proves two things:
+ *   - when it was read, the record was at least there
+ *   - when the old one was read for the last time, the record was less than a tenth further than the new one says. Otherwise the next would have been drawn
+ * The lateness wanders through the whole tenth within half a minute. Then the two limits meet, and the truth lies between them.
+ * A limit that is proven wrong (the DJ has nudged the platter) gives way just as far as it must.
+ */
+class Limits {
+  // both as a position at time 0 of a line with the current tempo
+  private low = -Infinity;
+  private high = Infinity;
+  private at = 0;
+  private readonly lows: number[] = [];
+  private readonly highs: number[] = [];
+
+  get known(): boolean { return this.high - this.low < 1; }
+  get width(): number { return this.high - this.low; }
+  position(time: number, tempo: number): number { return (this.low + this.high) / 2 + tempo * time; }
+
+  clear(): void { this.low = -Infinity; this.high = Infinity; this.lows.length = this.highs.length = 0; }
+
+  /** a new label was read at `time`, the one before it for the last time at `before` */
+  prove(label: number, time: number, before: number, tempo: number): void {
+    const fade = this.known ? FADE * Math.max(0, time - this.at) : 0;
+    this.at = time;
+    this.lows.push(label - tempo * time);
+    this.highs.push(label + STEP - tempo * before);
+    if (this.lows.length > 3) { this.lows.shift(); this.highs.shift(); }
+    const least = middle(this.lows, Math.min), most = middle(this.highs, Math.max);
+    this.low = Math.max(this.low - fade, least);
+    this.high = Math.min(this.high + fade, most);
+    if (this.low <= this.high) return;
+    if (least > this.high - EPS) this.high = this.low; else this.low = this.high;
+  }
+
+  /** another tempo from now on: the line turns around the present moment. When exactly it began is not known */
+  turn(time: number, before: number, after: number): void {
+    const slack = Math.abs(after - before) * TEMPO_LATE;
+    this.low += (before - after) * time - (after < before ? slack : 0);
+    this.high += (before - after) * time + (after > before ? slack : 0);
+    this.lows.length = this.highs.length = 0;
+  }
+
+  copy(from: Limits): void { this.low = from.low; this.high = from.high; this.at = from.at; }
+
+  /** what was known before a jump of exactly this length is still true */
+  carry(before: Limits, length: number): void {
+    const low = before.low + length - 0.001, high = before.high + length + 0.001;
+    if (!before.known || low > this.high + 0.01 || high < this.low - 0.01) return;
+    this.low = Math.max(this.low, Math.min(low, this.high));
+    this.high = Math.min(this.high, Math.max(high, this.low));
+  }
+}
 
 export class LabelMotion implements Motion {
   mode: MotionMode = 'stopped';
   speed = 0;
   handRange = 0;
+  /** the display is drawn only ten times a second */
+  slow = false;
+  private readonly limits = new Limits();
+  private readonly earlier = new Limits();
 
   /** the last readings, oldest first */
   private readonly t: number[] = [];
@@ -69,8 +144,11 @@ export class LabelMotion implements Motion {
     this.oldTime = this.lastChange = -Infinity;
     this.held = 0;
     this.jumps.length = 0;
+    this.limits.clear();
+    this.earlier.clear();
   }
   get unsure(): boolean { return this.doubt >= 0; }
+  get certain(): boolean { return !this.slow || (this.mode === 'running' && this.limits.width < 0.03); }
 
   takeJumps(): readonly DeckJump[] { return this.jumps.length === 0 ? NONE : this.jumps.splice(0); }
 
@@ -80,6 +158,7 @@ export class LabelMotion implements Motion {
     if (this.mode === 'stopped') return this.held;
     if (this.mode === 'hand') return this.l[n - 1] + STEP / 2 + this.speed * Math.max(0, Math.min(0.1, now - this.t[n - 1]));
     const at = Math.min(now, this.t[n - 1] + LOST);
+    if (this.slow && this.limits.known) return this.limits.position(at, this.tempo);
     return this.doubt >= 0 ? this.oldPosition + this.tempo * (at - this.oldTime) : this.furthest(0, n, at);
   }
 
@@ -118,6 +197,7 @@ export class LabelMotion implements Motion {
       let old = last;
       while (old > 0 && this.t[old - 1] > time - 0.36) old--;
       if (old > 0 && this.t[0] < time - 0.45 && label - this.furthest(0, old, time) > 0.3) this.grab();
+      else this.prove(last);
       return;
     }
     this.doubt = last;
@@ -132,7 +212,7 @@ export class LabelMotion implements Motion {
     // rekordbox had only stopped drawing for a moment
     if (time - this.oldTime < 2) {
       const line = this.oldPosition + this.tempo * (time - this.oldTime);
-      if (label - line < 0.06 && label - line > -STEP - LATE) { this.run(last); this.l[0] = Math.max(label, line - 0.02); return; }
+      if (label - line < 0.06 && label - line > -STEP - LATE) { this.run(last, true); this.l[0] = Math.max(label, line - 0.02); return; }
     }
     const step = label - previous;
     if (step > 0 && step < STEP + this.tempo * (time - this.t[last - 1]) + 0.07) { this.run(last); return; }
@@ -176,14 +256,24 @@ export class LabelMotion implements Motion {
     const top = this.furthest(first, n, time);
     const clear = wasRunning && Math.abs(top - old) > CLEAR_JUMP;
     if (clear || (!back && moves >= 2 && span > 0.17) || (!wasRunning && !back && moves >= 1 && span > 0.08)) {
-      if (wasRunning) this.jumps.push({ delta: top - old, from: old, to: top });
+      const from = this.slow && wasRunning ? this.position(time) : old, seen = from - this.tempo * (time - this.oldTime);
+      let gap = 0;
+      for (let i = first; i > 0; i--) gap = Math.max(gap, this.t[i] - this.t[i - 1]);
       this.run(first);
+      if (!wasRunning) return;
+      const to = this.position(time), delta = to - from;
+      this.jumps.push({ delta, from, to, seen, stall: delta < 0 && gap > 0.3 && -delta < gap + 0.15 });
     }
   }
 
   // ───────────── changes of state ─────────────
 
-  private run(from: number): void {
+  private run(from: number, sameLine = false): void {
+    if (!sameLine) {
+      this.earlier.copy(this.limits);
+      this.limits.clear();
+      for (let i = Math.max(1, from); i < this.t.length; i++) if (Math.abs(this.l[i] - this.l[i - 1]) > EPS) this.prove(i);
+    }
     this.t.splice(0, from);
     this.l.splice(0, from);
     this.mode = 'running';
@@ -237,8 +327,15 @@ export class LabelMotion implements Motion {
 
   // ───────────── arithmetic ─────────────
 
+  /** reading `i` shows a new label. The bridge does not repeat a label that stands still for long, so the time of the reading before may be made up */
+  private prove(i: number): void { if (this.slow) this.limits.prove(this.l[i], this.t[i], Math.min(this.t[i - 1], this.t[i] - 0.016), this.tempo); }
+
+  /** the last jump was exactly this long, like that of a loop */
+  carry(length: number): void { if (this.slow) this.limits.carry(this.earlier, length); }
+
   private changeTempo(tempo: number): void {
     if (Math.abs(tempo - this.tempo) < 1e-5) return;
+    if (this.limits.known && this.t.length > 0) this.limits.turn(this.t[this.t.length - 1], this.tempo, tempo);
     // keep the position: the line turns around the present moment
     if (this.mode === 'running' && this.doubt < 0 && this.t.length > 0) {
       const at = this.t[this.t.length - 1], here = this.furthest(0, this.t.length, at);
@@ -282,6 +379,7 @@ export class ExactMotion implements Motion {
   speed = 0;
   handRange = 0;
   readonly unsure = false;
+  readonly certain = true;
   private at = -Infinity;
   private place = 0;
   private jumps: DeckJump[] = [];
@@ -289,7 +387,7 @@ export class ExactMotion implements Motion {
   report(position: number, speed: number, playing: boolean, time: number): void {
     const expected = this.position(time);
     const delta = position - expected;
-    if (playing && this.mode === 'running' && Math.abs(delta) > 0.1) this.jumps.push({ delta, from: expected, to: position });
+    if (playing && this.mode === 'running' && Math.abs(delta) > 0.1) this.jumps.push({ delta, from: expected, to: position, seen: expected, stall: false });
     this.mode = playing ? 'running' : Math.abs(speed) > 0.02 ? 'hand' : 'stopped';
     this.handRange = this.mode === 'hand' ? 1 : 0;
     this.speed = this.mode === 'stopped' ? 0 : speed;

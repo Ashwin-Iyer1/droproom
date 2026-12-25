@@ -71,8 +71,8 @@ export class Ui {
   private lastPointer = 0;
   private inShow = false;
   private ready = false;
-  private lastTick = -1;
-  private lastSection: Section | '' = '';
+  private lastBeat = -1;
+  private lastLine = '';
   private noticeText = '';
 
   constructor(root: HTMLElement, private readonly settings: Settings, private readonly actions: UiActions) {
@@ -334,14 +334,15 @@ export class Ui {
     if (now > this.callUntil) this.callBox.classList.remove('on');
     if (!this.inShow || !this.settings.hud) return;
 
-    const tick = show.section === 'silence' ? -1 : Math.floor(((show.beat % 32) + 32) % 32);
-    if (tick === this.lastTick && show.section === this.lastSection) return;
-    this.lastTick = tick;
-    this.lastSection = show.section;
-    const drop = show.dropIn <= 32 - (tick % 32) + 0.5 && show.dropIn > 0 ? Math.round(tick + show.dropIn) : -1;
+    // in a loop the beats go on, but the phrase and the countdown stand still
+    const tick = show.section === 'silence' ? -1 : Math.floor(show.phraseBeat % 32), beats = Math.ceil(show.dropIn);
+    const line = show.section === 'drop' ? SECTION_NAMES.drop : show.dropWaits ? 'The drop waits' : beats <= 32 && beats > 0 ? `Drop in ${beats}` : SECTION_NAMES[show.section];
+    if (Math.floor(show.beat) === this.lastBeat && line === this.lastLine) return;
+    this.lastBeat = Math.floor(show.beat);
+    this.lastLine = line;
+    const drop = show.dropIn <= 32 - tick + 0.5 && show.dropIn > 0 ? Math.round(tick + show.dropIn) : -1;
     for (let i = 0; i < 32; i++) this.ticks[i].className = i === tick ? 'here' : i === drop ? 'drop' : i < tick ? 'past' : '';
-    const beats = Math.ceil(show.dropIn);
-    this.sectionName.textContent = beats <= 32 && beats > 0 && show.section !== 'drop' ? `Drop in ${beats}` : SECTION_NAMES[show.section];
+    this.sectionName.textContent = line;
     this.tempo.textContent = show.bpm > 0 && show.section !== 'silence' ? `${show.bpm.toFixed(1)} BPM` : '';
     (this.energy.firstChild as HTMLElement).style.setProperty('--v', show.energy.toFixed(3));
     this.mood.textContent = show.confusion > 0.5 ? 'The crowd is confused' : show.section === 'silence' ? 'The crowd is waiting' : show.hype > 0.8 ? 'The crowd is wild' : show.hype > 0.55 ? 'The crowd is loving it' : show.hype > 0.3 ? 'The crowd is warming up' : 'The crowd is cold';

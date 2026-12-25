@@ -8,7 +8,7 @@ Found out by trying, in December 2026, on Windows 11 24H2 with rekordbox 7.3.0 (
 | Opening the FLX4 MIDI port while rekordbox runs (WinMM or WinRT) | FAILS, rekordbox holds it exclusively |
 | FLX4 HID reports, USB ETW payloads, loopback of the FLX4 audio endpoint | dead ends, do not retry |
 | UI Automation (UIA) read of the rekordbox window | WORKS. Full tree ~600 elements, ~290 ms per pass. Polling ~29 cached sliders: ~54 ms average interval, 90 ms worst |
-| WASAPI process loopback of rekordbox.exe | WORKS, 48 kHz stereo float (needs PC MASTER OUT on). Code: `bridge/DroproomBridge/AudioCapture.cs` |
+| WASAPI process loopback of rekordbox.exe | WORKS, 48 kHz stereo float (needs PC MASTER OUT on). Code: `bridge/DroproomBridge/AudioCapture.Windows.cs` |
 | A cable from the FLX4 into the PC's line input | works, about 6x quieter than process loopback. Not needed |
 | rekordbox analysis files (ANLZ) | WORK: beat grid for every track, phrases for nearly all |
 
@@ -33,7 +33,35 @@ Toggles: `Beat Sync:`, `PC MASTER OUT:`, `Show/Hide Mixer panel`, pads (`PadFxPa
 PLAY, CUE and FX ON expose Invoke only, no state. Derive "playing" from the elapsed time moving.
 JUCE fires no UIA events when a value changes, so the helper has to ask again and again.
 
+Controls do not live as long as rekordbox: it throws some away and makes them anew, for example when a panel is opened or when an empty deck gets its first track. The reference to the old one never answers again. Look at the whole window once more then.
+
 READ ONLY. Never call Invoke, Toggle, SetValue, SetFocus or send input to rekordbox. Never open its database. Never write to its files.
+
+## On a Mac
+
+Found out in December 2026 on a MacBook Pro (M3 Pro, macOS 27.2) with rekordbox 7.3 and a DDJ-FLX4. It is the same program: the same controls, help texts and layout, so the map above holds. What is different:
+
+| | Windows | Mac |
+|---|---|---|
+| Interface | UI Automation | Accessibility: `AXUIElementCreateApplication(pid)`, then `AXUIElementCopyAttributeValue` |
+| Permission | none | *Accessibility*, for the app that started the reader. A reader started from a terminal counts as that terminal |
+| Name of a control | first line of `HelpText` | first line of `AXHelp`, the same words |
+| Value | a number and its range | always a text: `"5.0802661"`, `"On"`, `"-00:25"`. The range is not told, it is the one in the map above |
+| Labels | Text elements | `AXValue` of an `AXStaticText`. The BPM display is an `AXTextArea` |
+| One value | about 3 ms | 0.03 to 0.08 ms |
+| The whole window | ~600 elements, 290 ms | ~300 elements, 13 ms, with one `AXUIElementCopyMultipleAttributeValues` for each |
+| Does it say when a value changes? | no | no |
+| FLX4 MIDI while rekordbox runs | blocked | free, for as many programs as you like |
+| Hearing rekordbox | only with PC MASTER OUT on | also without: what goes to the FLX4 can be heard as well |
+| The time display | a new tenth of a second appears at once | drawn about ten times a second: a new tenth appears up to 0.1 s late, never early |
+| The sound against the time display | about 100 ms late | at the same time as the earliest new tenth, within a few ms: it is copied before any loudspeaker has played it |
+| Analysis files | `%APPDATA%\Pioneer\rekordbox\share\PIONEER\USBANLZ` | `~/Library/Pioneer/rekordbox/share/PIONEER/USBANLZ`, the same format |
+
+- While the window is on another desktop (Droproom in full screen), `AXWindows` is empty. `AXMainWindow` still names it. An open dialog of rekordbox is its `AXMainWindow` too, so look for the window with the decks.
+- With the FX panel closed there are no `COLOR Knob` and `FX Level/Depth` controls. On a Mac that does not matter: the FLX4 tells its filter knobs itself.
+- A loop shows only in the time display, which jumps back by the length of the loop. After 4 BEAT/EXIT, LOOP OUT or a BEAT LOOP pad the first jump comes one loop length later. The button alone proves nothing: sometimes no loop follows.
+- When PC MASTER OUT is switched, rekordbox starts its sound anew and asks the FLX4 for all positions: a burst of messages in which nothing has moved.
+- rekordbox writes no log that would help, and its database is none of our business.
 
 ## ANLZ files
 `%APPDATA%\Pioneer\rekordbox\share\PIONEER\USBANLZ\<a>\<b>\ANLZ0000.DAT / .EXT / .2EX`, big-endian. (.3EX is something else, skip.)

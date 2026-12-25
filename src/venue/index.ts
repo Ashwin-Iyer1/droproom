@@ -321,7 +321,7 @@ const createVenueModule: ModuleFactory = (): ShowModule => {
       const buildup = show.section === 'buildup';
       const drop = show.section === 'drop';
       const gentlePulse = ctx.quality.reduceFlashing
-        ? 0.5 + 0.5 * Math.sin(show.beat * Math.PI * 0.5)
+        ? 0.5 + 0.5 * Math.sin((show.beat - show.skipped) * Math.PI * 0.5)
         : kick;
 
       // 1. Architectural LED strips: softly follow palette & beat, never competing with stage lights
@@ -372,7 +372,7 @@ const createVenueModule: ModuleFactory = (): ShowModule => {
 
       // 5. Mirror ball: always turning, and in the calm parts it fills the room with wandering light dots
       if (mirrorBall) {
-        const angle = show.beat * 0.075;
+        const angle = (show.beat - show.skipped) * 0.075;
         mirrorBall.rotation.y = angle;
         const wanted = breakdown ? 1 - 0.85 * show.buildup : show.section === 'intro' || show.section === 'outro' ? 0.4 : show.section === 'silence' ? 0.12 : 0;
         ballShow += (wanted - ballShow) * (1 - Math.exp(-show.dt * 1.6));

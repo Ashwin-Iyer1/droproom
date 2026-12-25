@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import type { ModuleFactory, Section, ShowEvent, ShowModule, ShowState, StageContext } from '../core/types';
 import { VENUE } from '../core/venue';
-import { DROP_WORDS, LedType } from './glyphs';
+import { DROP_WORDS, LedType, WAIT_SLOT } from './glyphs';
 import { VISUAL_FRAG, VISUAL_VERT } from './visuals-shader';
 import { buildScreenCabinet, createLedDisplayMaterial } from './display-shader';
 
@@ -286,10 +286,11 @@ const createLedWallModule: ModuleFactory = (): ShowModule => {
       const transProgress = changeBeats > 0 && since >= 0 ? Math.min(1, since / changeBeats) : 1;
       const transType = ((phraseIdx % 5) + 5) % 5;
 
-      // Graphic buildup countdown in the final 8 beats when dropIn is finite
+      // Graphic buildup countdown in the final 8 beats when dropIn is finite. A drop that the DJ keeps waiting has no number
       let countdown = 0;
       let countdownFrac = 0;
-      if (show.section === 'buildup' && Number.isFinite(show.dropIn) && show.dropIn > 0.05 && show.dropIn <= 8.0 && dark < 0.5) {
+      const near = show.section === 'buildup' && show.dropIn <= 8.0 && dark < 0.5, waits = near && show.dropWaits;
+      if (near && !waits && show.dropIn > 0.05) {
         countdown = Math.ceil(show.dropIn);
         countdownFrac = 1 - (show.dropIn - Math.floor(show.dropIn));
       }
@@ -308,6 +309,9 @@ const createLedWallModule: ModuleFactory = (): ShowModule => {
         wordSlot = -1; // the name
         const t = phraseBeat / 3.5;
         wordAlpha = t < 0.18 ? t / 0.18 : Math.max(0, 1 - (t - 0.18) / 0.82);
+      } else if (waits) {
+        wordSlot = WAIT_SLOT;
+        wordAlpha = ctx.quality.reduceFlashing ? 0.85 : 0.5 + 0.5 * Math.pow(1 - show.beatPhase, 2);
       } else if (eventWordTimer > 0) {
         wordSlot = eventWordSlot;
         wordAlpha = Math.min(1, eventWordTimer / 0.6);

@@ -11,6 +11,7 @@ import { createServer } from 'vite';
 import { createWriteStream, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
+import { testPort } from '../browser.mjs';
 
 const args = {};
 for (let i = 2; i < process.argv.length; i += 2) {
@@ -120,7 +121,7 @@ const server = await createServer({
   root,
   cacheDir,
   logLevel: 'error',
-  server: { host: '127.0.0.1', port: 5400 + (process.pid % 1500), strictPort: false, hmr: false, watch: null },
+  server: { host: '127.0.0.1', port: testPort, strictPort: false, hmr: false, watch: null },
   plugins: [
     {
       name: 'crowdaudio-offline-page',

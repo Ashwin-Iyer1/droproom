@@ -5,7 +5,7 @@
  *   node tools/live-log.mjs --seconds 60 [--bridge dist-bridge/DroproomBridge.exe] [--shots 10,30 --out tests/shots/live] [--size 1280x720] [--quality low]
  *   --trace file.json  also writes every position reading, the sound features of every frame and the beat grid (numbers only) for tools/replay.mjs
  */
-import { openBrowser } from './browser.mjs';
+import { openBrowser, testPort } from './browser.mjs';
 import { createServer } from 'vite';
 import { spawn } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -25,7 +25,7 @@ const ready = await new Promise((done, fail) => { let text = ''; bridge.stdout.o
 const socket = `ws://127.0.0.1:${ready.port}/?token=${encodeURIComponent(ready.token)}`;
 
 const cacheDir = join(tmpdir(), `droproom-vite-${process.pid}`);
-const server = await createServer({ root: resolve(import.meta.dirname, '..'), cacheDir, logLevel: 'error', server: { host: '127.0.0.1', port: 5200 + (process.pid % 2000), hmr: false, watch: null } });
+const server = await createServer({ root: resolve(import.meta.dirname, '..'), cacheDir, logLevel: 'error', server: { host: '127.0.0.1', port: testPort, hmr: false, watch: null } });
 await server.listen();
 const browser = await openBrowser();
 try {

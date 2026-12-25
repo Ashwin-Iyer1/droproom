@@ -5,7 +5,7 @@
  *        [--quality low|medium|high|ultra] [--vsync 1 (like a screen, else as fast as it can)] [--alloc 1] [--brief 1 (one line)]
  * `gpu` is the time the graphics card works on one picture. Measure with nothing else running, and a laptop on battery and on mains.
  */
-import { openBrowser } from './browser.mjs';
+import { openBrowser, testPort } from './browser.mjs';
 import { createServer } from 'vite';
 import { rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -15,7 +15,7 @@ const args = {};
 for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
 const [width, height] = String(args.size ?? '1600x900').split('x').map(Number), scale = Number(args.scale ?? 1);
 const cacheDir = join(tmpdir(), `droproom-vite-${process.pid}`);
-const server = await createServer({ root: resolve(import.meta.dirname, '..'), cacheDir, logLevel: 'error', server: { host: '127.0.0.1', port: 5200 + (process.pid % 2000), hmr: false, watch: null } });
+const server = await createServer({ root: resolve(import.meta.dirname, '..'), cacheDir, logLevel: 'error', server: { host: '127.0.0.1', port: testPort, hmr: false, watch: null } });
 await server.listen();
 const browser = await openBrowser('--enable-precise-memory-info', ...(args.vsync ? [] : ['--disable-frame-rate-limit', '--disable-gpu-vsync']));
 try {

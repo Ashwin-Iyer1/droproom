@@ -1,12 +1,15 @@
 /**
  * TYPE FOR THE LED WALLS, drawn to two canvases:
- *  - atlas (1024 x 1024): the countdown digits 1..8, a banner with the name, eight short words for drops
+ *  - atlas (1024 x 1024): the countdown digits 1..8, a banner with the name, seven short words for drops and one for a drop that waits
  *  - strip (2048 x 192, repeats endlessly): the name in big letters for the moving type. Red = filled letters, green = outlines
  * The name is the DJ's own, or DROPROOM.
  */
 import * as THREE from 'three';
 
-export const DROP_WORDS = ['IGNITE', 'SURGE', 'PULSE', 'IMPACT', 'VOLTAGE', 'RESONATE', 'VELOCITY', 'OVERDRIVE'] as const;
+export const DROP_WORDS = ['IGNITE', 'SURGE', 'PULSE', 'IMPACT', 'VOLTAGE', 'RESONATE', 'VELOCITY'] as const;
+/** stands behind the drop words, instead of a number, while the DJ keeps the drop waiting */
+const WAIT_WORD = 'WAIT FOR IT';
+export const WAIT_SLOT = DROP_WORDS.length;
 export const DEFAULT_NAME = 'DROPROOM';
 
 const FAMILY = '"Archivo Variable", "Arial Black", "Segoe UI", sans-serif';
@@ -98,7 +101,7 @@ export class LedType {
     }
 
     // rows 512-1023: words, two columns, four lines
-    DROP_WORDS.forEach((word, i) => {
+    [...DROP_WORDS, WAIT_WORD].forEach((word, i) => {
       const x = (i % 2) * 512, y = 512 + Math.floor(i / 2) * 128;
       g.fillStyle = 'rgba(255,255,255,0.7)';
       g.fillRect(x + 26, y + 14, 460, 5);

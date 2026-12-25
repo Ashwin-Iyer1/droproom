@@ -72,7 +72,7 @@ uniform sampler2D uPrevTex;   // outgoing visual render during transitions
 uniform float uCountdown;     // 0 = off, else 1..8 integer digit
 uniform float uCountdownFrac; // 0..1 beat progress inside countdown digit
 uniform float uWordAlpha;     // 0..1 overlay alpha for the name and drop words
-uniform int uWordSlot;        // -1 = the DJ's name, 0..7 = DROP_WORDS
+uniform int uWordSlot;        // -1 = the DJ's name, 0..6 = DROP_WORDS, 7 = WAIT_SLOT
 
 uniform sampler2D uSpectrum;  // 64x1 R8 spectrum
 uniform sampler2D uAtlas;     // 1024x1024 glyph atlas

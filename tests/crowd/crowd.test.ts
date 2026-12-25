@@ -424,6 +424,44 @@ describe('the drop', () => {
   });
 });
 
+describe('when the beat counter jumps to another place in the track', () => {
+  interface Inside { clock: Float64Array; speed0: Float32Array; shift0: Float64Array }
+  it('nobody runs through the beats that were not played', () => {
+    for (const section of ['groove', 'buildup', 'drop'] as const) for (const skipped of [2, 13, 28]) {
+      const { dir, people } = makeDirector(300, true), { clock } = dir as unknown as Inside;
+      const show = newShow(section, 0.7);
+      step(dir, show, 2);
+      show.beat += skipped;
+      show.skipped += skipped;
+      for (let k = 0; k < 60; k++) {
+        const before = clock.slice();
+        step(dir, show, 1 / 60);
+        for (const p of people) {
+          const speed = (clock[p.id] - before[p.id]) * 60 / (show.bpm / 60);
+          expect(speed, `person ${p.id}, ${skipped} beats, ${section}`).toBeLessThan(1.4);
+          expect(speed, `person ${p.id}, ${skipped} beats, ${section}`).toBeGreaterThan(0.6);
+        }
+      }
+    }
+  });
+  it('the next jump is on the beat all the same', () => {
+    const { dir, people } = makeDirector(300, true), { clock, speed0, shift0 } = dir as unknown as Inside;
+    const show = newShow('breakdown', 0.4);
+    step(dir, show, 2);
+    show.beat += 13;
+    show.skipped += 13;
+    step(dir, show, 1);
+    drop(dir, show);
+    step(dir, show, 1.5);
+    const jumpers = people.filter((p) => dir.out.currentGoal[p.id] === 'jumpWild' || dir.out.currentGoal[p.id] === 'jump');
+    expect(jumpers.length).toBeGreaterThan(80);
+    for (const { id } of jumpers) {
+      const off = (clock[id] * speed0[id] + shift0[id] - show.beat * speed0[id]) % 1;
+      expect(Math.min(Math.abs(off), 1 - Math.abs(off)), `person ${id}`).toBeLessThan(0.2);
+    }
+  });
+});
+
 describe('calm music and calm people', () => {
   it('keeps the arms down in an intro and lets friends talk', () => {
     const { dir, people } = makeDirector(1200, true);

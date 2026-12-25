@@ -6,15 +6,12 @@ import type { AudioFeatures } from '../core/audio-types';
 import type { DeckIndex, ShowEventType } from '../core/types';
 import type { DeckTracker } from './deck-tracker';
 import { DeckTracker as Deck } from './deck-tracker';
+import { PadMode, type PadHit } from './hands';
+import { highPassThrough, Lead, lowThrough } from './lead';
 import { approach, clamp01, smoothstep, wrap } from './util';
 
 export interface MixerInput { crossfader: number; fxDepth: number; fxOn: boolean | null }
 export type Emit = (type: ShowEventType, strength: number, deck?: DeckIndex) => void;
-
-/** share of the low end that survives the EQ knob (0 = killed) */
-const lowThrough = (low: number): number => (low >= 0 ? 1 : Math.pow(1 + low, 1.5));
-/** share of the low end that survives the colour filter turned right (high-pass) */
-const highPassThrough = (cfx: number): number => 1 - smoothstep(0.1, 0.6, cfx);
 
 /** a record that was stopped or is held for a moment still counts as part of the mix */
 const HOLD = 0.6;
@@ -22,6 +19,12 @@ const HOLD = 0.6;
 const SMALL = 0.62;
 /** a loop repeats the same samples: the sound matches itself almost perfectly (measured: rolls above 0.94, scratches below 0.31) */
 const REPEATS = 0.8;
+/** a hand that comes back to a record that stood still for less than this goes on scratching, seconds */
+const RESTED = 2.5;
+/** pads can be hit faster than anybody could answer, seconds */
+const PAD_PAUSE = 0.1;
+/** a hand that pulls the record back by more than this in one go is a spin back, seconds of the track */
+const PULLED = 1;
 
 interface DeckMemory {
   title: string;
@@ -32,6 +35,8 @@ interface DeckMemory {
   /** seconds the record has been moving in a way no motor does */
   handTime: number;
   reverseTime: number;
+  /** seconds of the track it has gone backwards without a stop */
+  reversePath: number;
   stillTime: number;
   scratching: boolean;
   scratchEnd: number;
@@ -41,24 +46,18 @@ interface DeckMemory {
   loopUntil: number;
   looping: boolean;
   loopSeconds: number;
+  lastPad: number;
 }
 const memory = (): DeckMemory => ({
-  title: '', lastPlaying: -9, lastMoving: -9, handTime: 0, reverseTime: 0, stillTime: 0, scratching: false, scratchEnd: -9, spun: false, sweepArmed: true, lastJump: null, loopUntil: -1, looping: false, loopSeconds: 0,
+  title: '', lastPlaying: -9, lastMoving: -9, handTime: 0, reverseTime: 0, reversePath: 0, stillTime: 0, scratching: false, scratchEnd: -9, spun: false, sweepArmed: true, lastJump: null, loopUntil: -1, looping: false, loopSeconds: 0, lastPad: -9,
 });
-
-/** jumps back by 1/4, 1/2, 1, 2, ... 32 beats are what a loop does (or a beat jump), not a hot cue */
-function isLoopLength(seconds: number, bpm: number, tempo: number): boolean {
-  const beats = (seconds * (bpm || 120)) / 60 / (tempo || 1);
-  const nearest = Math.pow(2, Math.round(Math.log2(Math.max(0.2, beats))));
-  return nearest <= 32 && Math.abs(beats - nearest) < 0.14 + 0.02 * nearest;
-}
 
 export class GestureDetector {
   /** audible share of both decks, 0..1 */
   readonly audible: [number, number] = [0, 0];
-  /** which deck leads: 0 = only deck 1, 1 = only deck 2 */
-  blend = 0.5;
-  dominant: DeckIndex = 0;
+  /** which deck tells the story */
+  readonly lead = new Lead();
+  get dominant(): DeckIndex { return this.lead.deck; }
   /** 1 = there would be bass, but the DJ keeps it away from the crowd */
   bassCut = 0;
   /** the same for each deck alone: how far its own LOW knob and filter close the way for the bass */
@@ -89,8 +88,7 @@ export class GestureDetector {
   private lastCut = -9;
   private lastClash = -99;
   private lastFxOn = false;
-  private crossfaderRest = NaN;
-  private crossfaderMoved = -99;
+  private pendingCut: DeckIndex | null = null;
 
   /**
    * @param known      rekordbox (or MIDI) values are valid. Without them only the audio is used
@@ -98,7 +96,7 @@ export class GestureDetector {
    */
   update(decks: readonly [DeckTracker, DeckTracker], mixer: MixerInput, features: AudioFeatures, known: boolean, bassExpected: boolean, now: number, dt: number, bpm: number, emit: Emit): void {
     const beats = (dt * (bpm || 120)) / 60;
-    this.updateAudible(decks, mixer, known, now);
+    this.updateAudible(decks, mixer, known, now, beats);
     this.updateBass(decks, features, known, bassExpected, dt, beats, emit);
     this.updateFilter(decks, dt, emit);
     this.heardScratch = features.silent ? 0 : Math.max(features.scratch, this.heardScratch * Math.exp(-dt / 0.3));
@@ -110,41 +108,25 @@ export class GestureDetector {
     this.lastFxOn = mixer.fxOn ?? false;
   }
 
-  private updateAudible(decks: readonly [DeckTracker, DeckTracker], mixer: MixerInput, known: boolean, now: number): void {
+  private updateAudible(decks: readonly [DeckTracker, DeckTracker], mixer: MixerInput, known: boolean, now: number, beats: number): void {
     for (const i of [0, 1] as const) {
       const d = decks[i], m = this.mem[i];
       if (d.playing || Math.abs(d.rate) > 0.05) m.lastMoving = now;
       this.audible[i] = known && now - m.lastMoving < HOLD ? Deck.gain(d.raw.fader, mixer.crossfader, i) : 0;
     }
-    const [a, b] = this.audible;
-    // both decks are loud during a mix. The one with the bass leads, and a DJ who works with the crossfader says with it where to go
-    if (Math.abs(mixer.crossfader - this.crossfaderRest) > 0.15) { this.crossfaderMoved = now; this.crossfaderRest = mixer.crossfader; }
-    else if (Number.isNaN(this.crossfaderRest)) this.crossfaderRest = mixer.crossfader;
-    const inUse = now - this.crossfaderMoved < 12;
-    const leads = (i: DeckIndex): number => {
-      const { low, cfx } = decks[i].raw, away = Math.max(0, i === 0 ? mixer.crossfader : -mixer.crossfader);
-      return this.audible[i] * (0.35 + 0.65 * lowThrough(low) * highPassThrough(cfx)) * (inUse ? 0.2 + 0.8 * Math.cos((Math.min(1, away) * Math.PI) / 2) : 1);
-    };
-    const wa = leads(0), wb = leads(1);
-    if (a + b > 0.02) this.blend = wb / (wa + wb);
-    const next: DeckIndex = this.blend > (this.dominant === 0 ? 0.56 : 0.44) ? 1 : 0;
-    if (next !== this.dominant && a + b > 0.02) {
-      const previous = this.dominant;
-      this.dominant = next;
-      // a hard switch: the old deck vanished within a moment
-      if (this.audible[previous] < 0.12 && this.mixBeats < 1.5 && now - this.lastCut > 2 && this.audible[next] > 0.4) {
-        this.lastCut = now;
-        this.pendingCut = next;
-      }
+    const to = this.lead.update(decks, this.audible, mixer.crossfader, now, beats);
+    // a hard switch: the old deck vanished within a moment
+    if (to !== null && this.audible[to === 0 ? 1 : 0] < 0.12 && this.audible[to] > 0.4 && this.mixBeats < 1.5 && now - this.lastCut > 2) {
+      this.lastCut = now;
+      this.pendingCut = to;
     }
   }
-  private pendingCut: DeckIndex | null = null;
 
   private updateBass(decks: readonly [DeckTracker, DeckTracker], features: AudioFeatures, known: boolean, bassExpected: boolean, dt: number, beats: number, emit: Emit): void {
     let target = 0, arrives = features.bassPresence;
     if (known) {
       // one deck with bass is enough: a second record that is mixed in with its LOW turned down takes nothing away
-      let most = 0, could = 0;
+      let most = 0, could = 0, loud = 0;
       arrives = 0;
       for (const i of [0, 1] as const) {
         const d = decks[i];
@@ -152,11 +134,13 @@ export class GestureDetector {
         const inTrack = d.structure && beat !== null ? d.structure.bass[Math.min(d.structure.beats - 1, Math.max(0, Math.floor(beat)))] : 1;
         const bass = this.audible[i] * Math.max(0.15, inTrack);
         this.ownCut[i] = 1 - open;
+        loud = Math.max(loud, this.audible[i]);
         could = Math.max(could, bass);
         arrives += bass * open;
         if (bass * open > Math.max(0.4, most)) { most = bass * open; this.bassFrom = i; }
       }
-      target = could > 0.05 ? clamp01(1 - arrives / could) : 0;
+      // where the tracks have no bass a LOW knob takes nothing away
+      target = could > 0.05 ? clamp01(1 - arrives / could) * smoothstep(0.25, 0.45, could / loud) : 0;
     } else if (bassExpected && !features.silent) {
       target = 1 - smoothstep(0.15, 0.55, features.bassPresence);
     }
@@ -212,18 +196,20 @@ export class GestureDetector {
       m.lastJump = null;
       if (d.raw.loaded && title) emit('trackLoaded', 0.5, i);
     }
+    const { hands } = d;
     if (d.steady) m.lastPlaying = now;
+    for (const hit of hands.takeHits()) if (heard && now - m.lastPad > PAD_PAUSE) this.pad(i, d, hit, m, now, emit);
 
     // jumps: hot cue, beat jump or loop
     for (const j of d.takeJumps()) {
       const last = m.lastJump, length = Math.abs(j.delta);
       const sameLength = last !== null && j.delta < 0 && Math.abs(j.delta - last.delta) < 0.12 + 0.08 * length;
       const onTime = last !== null && Math.abs((now - last.time) * d.tempo + j.delta) < 0.22 + 0.12 * length;
-      if (sameLength && onTime) {
+      if ((sameLength && onTime) || j.known) {
         const beatsLong = (length * (d.raw.bpm || 120)) / 60 / d.tempo;
         if (!m.looping && heard && beatsLong < 2.5) emit('loopRoll', clamp01(1 - beatsLong / 4), i);
         this.loop(m, now, length / d.tempo);
-      } else if (heard && !m.scratching && now - m.scratchEnd > 0.5 && !(j.delta < 0 && isLoopLength(length, d.raw.bpm, d.tempo))) {
+      } else if (heard && !m.scratching && now - m.scratchEnd > 0.5 && j.loop === 0 && !hands.placed) {
         emit('hotcue', clamp01(0.4 + length / 60), i);
       }
       m.lastJump = { time: now, delta: j.delta };
@@ -232,32 +218,53 @@ export class GestureDetector {
     // a hand on the platter, or a loop so short that the time display only trembles?
     const mode = d.motion.mode, off = Math.abs(d.rate - d.tempo);
     m.handTime = mode === 'hand' ? m.handTime + dt : 0;
-    m.reverseTime = d.rate < -0.8 ? m.reverseTime + dt : 0;
+    m.reverseTime = d.rate < -0.8 && !hands.holding ? m.reverseTime + dt : 0;
+    m.reversePath = d.rate < -0.3 ? m.reversePath - d.rate * dt : 0;
     m.stillTime = mode === 'stopped' ? m.stillTime + dt : 0;
     let hand = mode === 'hand';
     const trembling = mode !== 'running' || d.motion.unsure;
-    if (trembling && !m.scratching && !features.silent && features.repeat > REPEATS && now - m.lastPlaying < 2) {
+    if (trembling && !m.scratching && !hands.holding && !features.silent && features.repeat > REPEATS && now - m.lastPlaying < 2) {
       if (heard && !m.looping) emit('loopRoll', 0.9, i);
       this.loop(m, now, 0.2);
       m.handTime = 0;
+      d.loops.hold();
     }
     // the comparison needs a moment: until then a small movement stays open
     if (hand && !m.scratching && !features.silent && d.motion.handRange < SMALL) hand = m.handTime > 0.2;
     // position and sound agree before the position alone could prove it
     if (mode === 'running' && d.motion.unsure && this.heardScratch > 0.45) hand = true;
-    if (m.looping) hand = false;
+    // the pads make the record jump about like a hand does
+    if (m.looping || hands.placed) hand = false;
+    // the platter itself knows best
+    if (hands.holding) hand = hands.moved && hands.still < 0.15;
 
-    if (!m.scratching && heard && hand && now - m.lastPlaying < 0.8) {
+    if (!m.scratching && heard && hand && (hands.holding ? hands.caught : now - m.lastPlaying < RESTED)) {
       m.scratching = true;
       m.spun = false;
       if (now - m.scratchEnd > 1) emit('scratch', clamp01(0.5 + off * 0.2), i);
+      d.loops.elsewhere();
     }
     if (m.scratching) {
-      if (!m.spun && (d.rate < -1.8 || m.reverseTime > 0.3)) { m.spun = true; emit('backspin', 1, i); }
-      if (d.steady || m.stillTime > HOLD) { m.scratching = false; m.scratchEnd = now; }
+      // the display smooths out the short strokes, the platter does not
+      const back = hands.holding ? m.reversePath > PULLED : (d.rate < -1.8 && !hands.letGo) || m.reverseTime > 0.3;
+      if (!m.spun && back) { m.spun = true; emit('backspin', 1, i); }
+      if (hands.holding ? hands.still > HOLD : d.steady || m.stillTime > HOLD) { m.scratching = false; m.scratchEnd = now; }
     }
     if (m.looping && now > m.loopUntil) m.looping = false;
     return heard && m.scratching ? clamp01(0.45 + Math.min(off, 2) * 0.35) : 0;
+  }
+  /** a pad of the controller. The crowd hears what it does before the time display has moved */
+  private pad(i: DeckIndex, d: DeckTracker, { mode, pad }: PadHit, m: DeckMemory, now: number, emit: Emit): void {
+    if (mode === PadMode.fx1 || mode === PadMode.fx2 || mode === PadMode.sampler) emit('fxHit', 0.6, i);
+    else if (mode === PadMode.hotCue) {
+      // a cue that is not saved in the track has only just been set, or the time display will tell
+      const cue = d.track?.cues.find((c) => c.hot && c.index === pad);
+      if (!cue) return;
+      emit('hotcue', clamp01(0.4 + Math.abs(cue.t - d.position) / 60), i);
+      d.hands.place();
+    } else if (mode === PadMode.keyboard || mode === PadMode.keyShift) { emit('hotcue', 0.5, i); d.hands.place(); }
+    else return;
+    m.lastPad = now;
   }
   /** the loop is over when the next jump back does not come in time */
   private loop(m: DeckMemory, now: number, seconds: number): void {

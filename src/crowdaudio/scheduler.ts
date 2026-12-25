@@ -724,7 +724,7 @@ export class CrowdScheduler {
     }
 
     // 2. Buildup rising excitement accents (whoops/whistles as tension climbs)
-    if (show.section === 'buildup' && show.blackout < 0.5 && show.dropIn > 2.0) {
+    if (show.section === 'buildup' && show.blackout < 0.5 && (show.dropIn > 2.0 || show.dropWaits)) {
       if (show.buildup >= 0.48 && this.buildupWhoopTier < 1 && this.canTrigger('buildupExcite', now)) {
         this.buildupWhoopTier = 1;
         this.markCooldown('buildupExcite', now, 3.2);
@@ -746,6 +746,17 @@ export class CrowdScheduler {
           pan: this.randRange(-0.35, 0.35),
           layer: 'far',
           priority: 5,
+        });
+      } else if (show.dropWaits && this.canTrigger('buildupExcite', now)) {
+        // they know what the DJ is doing, and they beg for it
+        this.markCooldown('buildupExcite', now, 3.2);
+        this.tryReserveVoice(now, voices, {
+          category: this.rng() < 0.5 ? 'whoop' : 'scream',
+          targetTime: now + 0.03,
+          gain: 0.3,
+          pan: this.randRange(-0.75, 0.75),
+          layer: 'mid',
+          priority: 4,
         });
       }
     }
@@ -781,7 +792,8 @@ export class CrowdScheduler {
       show.bassCut < 0.5 &&
       show.confusion < 0.25;
 
-    const inBuildup = show.section === 'buildup' && show.dropIn > 1.1 && show.confusion < 0.3;
+    // right before the drop everybody holds their breath, but not for a drop that the DJ keeps waiting
+    const inBuildup = show.section === 'buildup' && (show.dropIn > 1.1 || show.dropWaits) && show.confusion < 0.3;
 
     if (!inGoodGroove && !inBuildup) return;
 
@@ -815,7 +827,7 @@ export class CrowdScheduler {
     for (let idx = firstSlotIdx; idx <= lastSlotIdx; idx++) {
       const slotBeat = idx * step;
       if (slotBeat <= this.lastClapSlot + 1e-4) continue;
-      if (inBuildup && show.dropIn - (slotBeat - show.beat) <= 1.02) continue;
+      if (inBuildup && !show.dropWaits && show.dropIn - (slotBeat - show.beat) <= 1.02) continue;
 
       if (onlyBackbeat) {
         const beatInt = Math.round(slotBeat);

@@ -877,11 +877,15 @@ public sealed class AnlzIndex : IDisposable
             {
                 bool isHot = cueListType == 1 || hotIdx > 0;
                 int index = isHot ? Math.Max(0, hotIdx - 1) : i;
-                cues.Add(new TrackCue(index, Protocol.Round3(timeMs / 1000.0), isHot, null, type == 2));
+                cues.Add(new TrackCue(index, Protocol.Round3(timeMs / 1000.0), isHot, null, type == 2, LoopEnd(type, timeMs, ct >= 40 ? U32(data, cur + 36) : 0)));
             }
             cur += ct;
         }
     }
+
+    /// <summary>A cue that is no loop holds FFFFFFFF or 0 here.</summary>
+    private static double? LoopEnd(byte type, uint startMs, uint endMs) =>
+        type == 2 && endMs > startMs && endMs != uint.MaxValue ? Protocol.Round3(endMs / 1000.0) : null;
 
     private static void ParsePco2(byte[] data, int pos, int hlen, int tlen, List<TrackCue> cues)
     {
@@ -918,7 +922,7 @@ public sealed class AnlzIndex : IDisposable
 
             bool isHot = cueListType == 1 || hotIdx > 0;
             int index = isHot ? Math.Max(0, hotIdx - 1) : i;
-            cues.Add(new TrackCue(index, Protocol.Round3(timeMs / 1000.0), isHot, colorHex, type == 2));
+            cues.Add(new TrackCue(index, Protocol.Round3(timeMs / 1000.0), isHot, colorHex, type == 2, LoopEnd(type, timeMs, U32(data, cur + 24))));
             cur += ct;
         }
     }

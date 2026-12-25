@@ -93,7 +93,7 @@ export class CameraRig {
       const nod = Math.pow(1 - show.beatPhase, 3);
       this.position.y -= 0.018 * nod * groove;
       this.position.z -= 0.012 * nod * groove;
-      this.position.x += Math.sin(show.beat * Math.PI * 0.5) * 0.018 * groove + Math.sin(t * 0.31) * 0.01;
+      this.position.x += Math.sin((show.beat - show.skipped) * Math.PI * 0.5) * 0.018 * groove + Math.sin(t * 0.31) * 0.01;
       this.look.y -= 0.05 * nod * groove;
     }
     const s = this.shake * this.shake * (this.headMotion ? 1 : 0.3);

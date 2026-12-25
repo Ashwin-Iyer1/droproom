@@ -67,7 +67,7 @@ The page treats `elapsed` as a time display that can be read late but never earl
 
 ### `track`: what is known about a track
 
-Beats (`t` in seconds, `n` = 1 … 4), phrases (`beat` is counted from 1, kinds `intro up down chorus verse bridge outro`), cues, an overview of the loudness, one value per beat for bass, level and highs (`perBeat`) and, if possible, the waveform over time (`env`). `confidence` tells how sure the helper is that it found the right analysis: below 0.6 the page does not use it. Without a match send the message with empty arrays and `confidence: 0`.
+Beats (`t` in seconds, `n` = 1 … 4), phrases (`beat` is counted from 1, kinds `intro up down chorus verse bridge outro`), cues (`t`, and `end` for a saved loop), an overview of the loudness, one value per beat for bass, level and highs (`perBeat`) and, if possible, the waveform over time (`env`). `confidence` tells how sure the helper is that it found the right analysis: below 0.6 the page does not use it. Without a match send the message with empty arrays and `confidence: 0`.
 
 How rekordbox stores all this is described in [reference/flx4-and-rekordbox.md](reference/flx4-and-rekordbox.md#anlz-files). `perBeat` and `env` are explained in the type file, and `bridge/DroproomBridge/AnlzIndex.cs` is a complete implementation.
 
