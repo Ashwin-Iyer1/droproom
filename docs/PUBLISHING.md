@@ -55,8 +55,8 @@ You must be 18, or have the permission of a parent ([terms](https://itch.io/docs
 
 ```
 butler login
-butler push release/Droproom <your itch name>/droproom:windows --userversion 1.0.1
-butler push release/Droproom <your itch name>/droproom:mac --userversion 1.0.1        on the Mac
+butler push release/Droproom <your itch name>/droproom:windows --userversion 1.2.0
+butler push release/Droproom <your itch name>/droproom:mac --userversion 1.2.0        on the Mac
 ```
 
 ### Text for the page
@@ -99,9 +99,9 @@ The folder is about 45 MB, far below itch.io's limits ([500 MB, 1,000 files](htt
 
 ## GitHub Releases
 
-The finished apps are at [Releases](https://github.com/Ashwin-Iyer1/droproom/releases/latest), and the README links to them. For the next version, with the number of your version instead of 1.0.1:
+The finished apps are at [Releases](https://github.com/Ashwin-Iyer1/droproom/releases/latest), and the README links to them. For the next version, with the number of your version instead of 1.2.0:
 
-1. Change the version in `package.json` and `package-lock.json` (`npm version 1.0.1 --no-git-tag-version`), commit and push.
+1. Change the version in `package.json` and `package-lock.json` (`npm version 1.2.0 --no-git-tag-version`), commit and push.
 2. Let GitHub build the Mac version from that commit and fetch it:
 
    ```
@@ -114,7 +114,7 @@ The finished apps are at [Releases](https://github.com/Ashwin-Iyer1/droproom/rel
 4. Write `notes.md` for the people who download it: what is new, the warning about flashing lights, how to get past the warning at the first start. Then:
 
    ```
-   gh release create v1.0.1 release/Droproom-1.0.1-windows.zip release/Droproom-1.0.1-mac-arm64.zip --title "Droproom 1.0.1" --notes-file notes.md
+   gh release create v1.2.0 release/Droproom-1.2.0-windows.zip release/Droproom-1.2.0-mac-arm64.zip --title "Droproom 1.2.0" --notes-file notes.md
    ```
 
 ## Checklist for every public version

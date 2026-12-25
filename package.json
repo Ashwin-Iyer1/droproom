@@ -1,7 +1,7 @@
 {
   "name": "droproom",
   "productName": "Droproom",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "A first-person DJ booth with a live crowd that reacts to your DDJ-FLX4 and rekordbox.",
