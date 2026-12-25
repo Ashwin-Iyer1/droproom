@@ -45,15 +45,12 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           app=release/Droproom/Droproom.app
-          node tests/e2e/start.mjs --exe $app --shots shots/question --live 1
-          # nobody sits here who could answer the question of macOS, so the answer is written down. Only on this throw-away machine
-          answer() {
-            sudo sqlite3 "$HOME/Library/Application Support/com.apple.TCC/TCC.db" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags) VALUES ('kTCCServiceAudioCapture', 'club.droproom.app', 0, $1, 4, 1, 'UNUSED', 0);"
-            killall tccd || true
-          }
-          echo "--- the answer is no"; answer 0
+          swiftc -O .github/press.swift -o /tmp/press
+          echo "--- macOS asks"; node tests/e2e/start.mjs --exe $app --shots shots/question --live 1
+          echo "--- the answer is no"; /tmp/press "Don't Allow" 5 || true
           node tests/e2e/start.mjs --exe $app --shots shots/denied --live 1
-          echo "--- the answer is yes"; answer 2
+          echo "--- the answer is yes"; tccutil reset AudioCapture club.droproom.app || true
+          /tmp/press "Allow" 60 &
           node tests/e2e/start.mjs --exe $app --shots shots/beat --beat 1
       - name: Mac probe, without rekordbox and FLX4
         if: runner.os == 'macOS'

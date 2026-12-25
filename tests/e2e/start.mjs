@@ -85,6 +85,8 @@ try {
     if (shots && process.platform === 'darwin') spawnSync('screencapture', ['-x', `${shots}-doors.png`]);
   }
   if (args.beat) {
+    await page.waitForFunction(() => !/Waiting for your permission/.test(document.querySelectorAll('.check p')[1].textContent), null, { timeout: 30000 }).catch(() => {});
+    console.log(`     answered: ${await lamps()}`);
     const player = spawn('afplay', [beatFile(20, 124)], { stdio: 'ignore' });
     const heard = await page.waitForFunction(() => { const { state: s } = window.__droproom.brain; return s.level > 0.05 && Math.abs(s.bpm - 124) < 1 && s.section !== 'silence'; }, null, { timeout: 18000 }).then(() => true, () => false);
     check('the crowd hears what another program plays', heard, `${await brain('`level ${s.level.toFixed(2)}, ${s.bpm.toFixed(1)} BPM, ${s.section}`')} | ${await lamps()} | message: ${await message()}`);
