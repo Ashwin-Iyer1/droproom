@@ -55,7 +55,7 @@ With a real set on the MacBook Pro, rekordbox and Droproom side by side, 1,200 p
 | Analysis files | found for all six tracks that were looked at, with beat grid and phrases |
 | The drop | a recorded set, played again to the app: all ten drops that the room could hear, and none too many. The countdown is at most 34 ms off |
 | Loops before a drop | the countdown never went back up. The dancers stayed within 1.24 times their speed for 99 % of the time, 1.6 times at worst |
-| Hands | scratching was seen for 96 % of the time that a hand moved the record. Effect pads answer after 1 to 12 ms, hot cues too from the second press on (16 of 17 fast ones) |
+| Hands | scratching was seen for 96 % of the time that a hand moved the record. Effect pads answer after 1 to 12 ms, hot cues from the second press on after 5 to 18 ms (16 of 17 fast ones) |
 | The sound | arrives after 20 ms, with the exact time it was played |
 | PC MASTER OUT off | the crowd heard the FLX4 alone for three minutes. When it is switched, rekordbox itself is silent for up to 3 s |
 | FLX4 | 17,377 messages in one evening, all understood, rekordbox was not disturbed |

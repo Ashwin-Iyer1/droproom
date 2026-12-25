@@ -88,8 +88,12 @@ try {
     icon: join(root, 'build', windows ? 'icon.ico' : 'icon.icns'), extraResource: existsSync(bridge) ? [bridge] : [],
     win32metadata: { ProductName: 'Droproom', FileDescription: 'Droproom', CompanyName: 'Droproom' },
     appBundleId: BUNDLE_ID, appCategoryType: 'public.app-category.music',
-    // without this text macOS gives the app silence instead of sound, and says nothing
-    extendInfo: { NSAudioCaptureUsageDescription: 'Droproom listens to your music so that the crowd can react to it. Nothing is recorded or sent anywhere.' },
+    extendInfo: {
+      // without this text macOS gives the app silence instead of sound, and says nothing
+      NSAudioCaptureUsageDescription: 'Droproom listens to your music so that the crowd can react to it. Nothing is recorded or sent anywhere.',
+      // Electron comes with "This app needs access to ..." for these. Droproom never asks for them
+      ...Object.fromEntries(['Microphone', 'Camera', 'BluetoothAlways', 'BluetoothPeripheral'].map((what) => [`NS${what}UsageDescription`, 'Droproom does not need this. Please do not allow it.'])),
+    },
   });
   // Electron calls its own licence just LICENSE, as if it were the one of this app
   renameSync(join(made, 'LICENSE'), join(made, 'LICENSE.electron.txt'));
