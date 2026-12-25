@@ -2,7 +2,7 @@
 /**
  * What does this Mac let us see of rekordbox and the FLX4? Writes a report into mac-report/ and prints a summary.
  *   npm run mac:check                 rekordbox in PERFORMANCE mode with the Mixer panel shown, the FLX4 connected, a track playing
- * It only reads. The report holds the names of the loaded tracks: it stays on this Mac (mac-report/ is ignored by git).
+ * It only reads the windows of rekordbox. The report holds the names of the loaded tracks: it stays on this Mac (mac-report/ is ignored by git).
  */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
@@ -21,17 +21,22 @@ const run = (name, args) => {
   return { lines: stdout.split('\n'), problem: stderr.trim(), status };
 };
 
-/** what the Windows helper reads, by the first line of the help text (docs/reference/flx4-and-rekordbox.md) */
-const NEEDED = ['EQ/ISO (High) knob', 'EQ/ISO (Mid) knob', 'EQ/ISO (Low) knob', 'Channel Fader', 'CROSSFADER', 'COLOR Knob (Channel)', 'FX Level/Depth knob', 'Deck BPM display', 'Beat Sync', 'PC MASTER OUT', 'Show/Hide Mixer panel', 'Change EXPORT/PERFORMANCE'];
+/** what the Windows helper reads, by how the help text begins (docs/reference/flx4-and-rekordbox.md) */
+const NEEDED = ['EQ/ISO (High) knob:', 'EQ/ISO (Mid) knob:', 'EQ/ISO (Low) knob:', 'Channel Fader:', 'CROSSFADER:', 'COLOR Knob (Channel):', 'FX Level/Depth knob:', 'Deck BPM display:', 'Beat Sync:', 'PC MASTER OUT:', 'Show/Hide Mixer panel', 'Change EXPORT/PERFORMANCE'];
+/** these need the FX panel of rekordbox */
+const IN_FX_PANEL = ['COLOR Knob (Channel):', 'FX Level/Depth knob:'];
 
 console.log('Reading the rekordbox window. Please play a track and move faders and knobs for 15 seconds …');
 const window = run('window', ['window', '--watch', '15']);
 if (window.problem) console.log(`  ${window.problem}`);
 else {
   const rows = window.lines.map((l) => l.split('\t')).filter((r) => r.length === 13 && r[0] !== 'depth');
+  const byHelp = (text) => rows.filter((r) => r[5].toLowerCase().startsWith(text.toLowerCase()));
+  const fxHidden = byHelp('Show/Hide FX panel').some((r) => r[6] === 'Off');
   for (const text of NEEDED) {
-    const found = rows.filter((r) => [r[3], r[4], r[5]].some((t) => t.toLowerCase().includes(text.toLowerCase())));
-    console.log(`  ${found.length ? 'found  ' : 'MISSING'} ${text}${found.length ? `: ${found.length}x ${found[0][1]}, value ${found[0][6] || '(none)'} (${found[0][7] || 'no type'}), range ${found[0][8] || '?'} to ${found[0][9] || '?'}` : ''}`);
+    const found = byHelp(text);
+    const more = found.length ? ` ${found.length}x ${found[0][1]}, ${found.map((r) => r[6] || '(no value)').join(' and ')} (${found[0][7] || 'no type'})` : fxHidden && IN_FX_PANEL.includes(text) ? ' (the FX panel is hidden: show it in rekordbox and try again)' : '';
+    console.log(`  ${found.length ? 'found  ' : 'MISSING'} ${text}${more}`);
   }
   for (const l of window.lines.filter((l) => l.startsWith('# '))) console.log(`  ${l.slice(2)}`);
 }

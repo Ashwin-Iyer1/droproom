@@ -37,7 +37,7 @@ func show(_ value: CFTypeRef?) -> String {
     return String(describing: value).replacingOccurrences(of: "\n", with: " / ").replacingOccurrences(of: "\t", with: " ")
 }
 
-struct Control { let element: AXUIElement; let depth: Int; let role: String; let name: String; let help: String }
+struct Control { let element: AXUIElement; let depth: Int; let role: String; let name: String; let help: String; let place: String }
 
 func windowReport(_ appName: String, watch: Double) -> Int32 {
     guard AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary) else {
@@ -61,12 +61,18 @@ func windowReport(_ appName: String, watch: Double) -> Int32 {
         var actions: CFArray?
         AXUIElementCopyActionNames(element, &actions)
         let type = value.map { CFCopyTypeIDDescription(CFGetTypeID($0)) as String } ?? ""
+        let place = show(read(element, kAXPositionAttribute))
         print([String(depth), role, show(read(element, kAXSubroleAttribute)), title, description, help, show(value), type, show(read(element, kAXMinValueAttribute)), show(read(element, kAXMaxValueAttribute)),
-               show(read(element, kAXPositionAttribute)), show(read(element, kAXSizeAttribute)), ((actions as? [String]) ?? []).joined(separator: ",")].joined(separator: "\t"))
-        controls.append(Control(element: element, depth: depth, role: role, name: title.isEmpty ? description : title, help: help))
+               place, show(read(element, kAXSizeAttribute)), ((actions as? [String]) ?? []).joined(separator: ",")].joined(separator: "\t"))
+        controls.append(Control(element: element, depth: depth, role: role, name: title.isEmpty ? description : title, help: help, place: place))
         for child in (read(element, kAXChildrenAttribute) as? [AXUIElement]) ?? [] { walk(child, depth + 1) }
     }
-    walk(root, 0)
+    // only the windows: the menu bar holds the user's name and the last files they opened. A window on another desktop is missing in the list, but it is still the main window
+    var windows = (read(root, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+    for name in [kAXMainWindowAttribute, kAXFocusedWindowAttribute] {
+        if let w = read(root, name), CFGetTypeID(w) == AXUIElementGetTypeID(), !windows.contains(where: { CFEqual($0, w) }) { windows.append(w as! AXUIElement) }
+    }
+    for w in windows { walk(w, 0) }
     print("# \(controls.count) elements, read in \(String(format: "%.2f", seconds(start))) s")
     guard watch > 0 else { return 0 }
 
@@ -74,7 +80,7 @@ func windowReport(_ appName: String, watch: Double) -> Int32 {
     let live = controls.compactMap { c -> (Control, CFTypeRef)? in read(c.element, kAXValueAttribute).map { (c, $0) } }
     var last = live.map { show($0.1) }, rounds = 0, changes = 0, slowest = 0.0
     print("# watching \(live.count) values for \(Int(watch)) s: move faders and knobs, play a track")
-    print(["seconds", "role", "help", "name", "value"].joined(separator: "\t"))
+    print(["seconds", "role", "position", "help", "name", "value"].joined(separator: "\t"))
     let began = DispatchTime.now().uptimeNanoseconds
     while seconds(began) < watch {
         let round = DispatchTime.now().uptimeNanoseconds
@@ -83,7 +89,7 @@ func windowReport(_ appName: String, watch: Double) -> Int32 {
             if now != last[i] {
                 last[i] = now
                 changes += 1
-                print([String(format: "%.3f", seconds(began)), item.0.role, item.0.help, item.0.name, now].joined(separator: "\t"))
+                print([String(format: "%.3f", seconds(began)), item.0.role, item.0.place, item.0.help, item.0.name, now].joined(separator: "\t"))
             }
         }
         rounds += 1
