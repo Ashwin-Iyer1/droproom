@@ -14,6 +14,7 @@ import type { QualitySettings, StageContext } from '../core/types';
 import { DR_LIGHTING_PARS } from '../render/lighting';
 import type { CrowdAssets } from './loader';
 import type { CrowdSimOutput } from './director';
+import { hairTwins } from './hair-twins';
 import { PERSON_PARS, type PersonData, type Rgb } from './person-data';
 import type { PlacedPerson } from './placement';
 import type { PosePass } from './pose-pass';
@@ -503,21 +504,27 @@ export class CrowdRenderer {
     // Unpack mesh.bin into tight per-attribute typed arrays once at init
     const { vertexCount, indexOffsetBytes, indexCount } = assets.manifest.mesh;
     const dv = new DataView(assets.meshBuffer);
-    const posArr = new Float32Array(vertexCount * 3);
-    const normAoArr = new Int8Array(vertexCount * 4);
-    const uvArr = new Uint16Array(vertexCount * 2);
-    const jointsArr = new Uint8Array(vertexCount * 4);
-    const weightsArr = new Uint8Array(vertexCount * 4);
+    const { vertices: twins, index: idxArr, lods } = hairTwins(assets.manifest, dv, new Uint32Array(assets.meshBuffer.slice(indexOffsetBytes, indexOffsetBytes + indexCount * 4)));
+    const total = vertexCount + twins.length;
+    const posArr = new Float32Array(total * 3);
+    const normAoArr = new Int8Array(total * 4);
+    const uvArr = new Uint16Array(total * 2);
+    const jointsArr = new Uint8Array(total * 4);
+    const weightsArr = new Uint8Array(total * 4);
+    const facesArr = new Int8Array(total * CROWD_FACE_STRIDE);
+    if (assets.faces) facesArr.set(assets.faces);
 
-    for (let i = 0; i < vertexCount; i++) {
-      const off = i * CROWD_VERTEX_STRIDE;
+    for (let i = 0; i < total; i++) {
+      const from = i < vertexCount ? i : twins[i - vertexCount];
+      const side = i < vertexCount ? 1 : -1; // the twins look the other way
+      const off = from * CROWD_VERTEX_STRIDE;
       posArr[i * 3 + 0] = dv.getFloat32(off + 0, true);
       posArr[i * 3 + 1] = dv.getFloat32(off + 4, true);
       posArr[i * 3 + 2] = dv.getFloat32(off + 8, true);
 
-      normAoArr[i * 4 + 0] = dv.getInt8(off + 12);
-      normAoArr[i * 4 + 1] = dv.getInt8(off + 13);
-      normAoArr[i * 4 + 2] = dv.getInt8(off + 14);
+      normAoArr[i * 4 + 0] = Math.max(-127, dv.getInt8(off + 12)) * side;
+      normAoArr[i * 4 + 1] = Math.max(-127, dv.getInt8(off + 13)) * side;
+      normAoArr[i * 4 + 2] = Math.max(-127, dv.getInt8(off + 14)) * side;
       normAoArr[i * 4 + 3] = dv.getInt8(off + 15);
 
       uvArr[i * 2 + 0] = dv.getUint16(off + 16, true);
@@ -532,9 +539,9 @@ export class CrowdRenderer {
       weightsArr[i * 4 + 1] = dv.getUint8(off + 25);
       weightsArr[i * 4 + 2] = dv.getUint8(off + 26);
       weightsArr[i * 4 + 3] = dv.getUint8(off + 27);
-    }
 
-    const idxArr = new Uint32Array(assets.meshBuffer.slice(indexOffsetBytes, indexOffsetBytes + indexCount * 4));
+      if (from !== i) for (let k = 0; k < CROWD_FACE_STRIDE; k++) facesArr[i * CROWD_FACE_STRIDE + k] = facesArr[from * CROWD_FACE_STRIDE + k];
+    }
 
     this.sharedPos = new THREE.BufferAttribute(posArr, 3);
     this.sharedNormAo = new THREE.BufferAttribute(normAoArr, 4, true);
@@ -542,7 +549,7 @@ export class CrowdRenderer {
     this.sharedJoints = new THREE.BufferAttribute(jointsArr, 4, false);
     this.sharedWeights = new THREE.BufferAttribute(weightsArr, 4, true);
     this.sharedIndex = new THREE.BufferAttribute(idxArr, 1);
-    const faceBuffer = new THREE.InterleavedBuffer(assets.faces ?? new Int8Array(vertexCount * CROWD_FACE_STRIDE), CROWD_FACE_STRIDE);
+    const faceBuffer = new THREE.InterleavedBuffer(facesArr, CROWD_FACE_STRIDE);
     this.sharedFaces = [0, 4, 8].map((offset) => new THREE.InterleavedBufferAttribute(faceBuffer, 3, offset, true));
 
     // Count how many people use each avatarIndex to size buckets tightly
@@ -554,7 +561,6 @@ export class CrowdRenderer {
     this.bucketLookup = [];
 
     for (let a = 0; a < numAvatars; a++) {
-      const av = assets.manifest.avatars[a];
       const mat = new THREE.ShaderMaterial({
         glslVersion: THREE.GLSL3,
         vertexShader: CROWD_VERT,
@@ -569,7 +575,7 @@ export class CrowdRenderer {
           uDetailMap: { value: assets.detailMaps[a] },
           uAlphaToCoverage: { value: useA2C ? 1.0 : 0.0 },
         },
-        side: THREE.DoubleSide,
+        side: assets.isStandin ? THREE.DoubleSide : THREE.FrontSide,
         alphaToCoverage: useA2C,
         depthWrite: true,
         depthTest: true,
@@ -578,10 +584,10 @@ export class CrowdRenderer {
 
       const cap = Math.max(1, perAvatarCount[a]);
       const lodRow: LodBucket[] = [];
-      const lodCount = Math.min(4, av.lods.length);
+      const lodCount = Math.min(4, lods[a].length);
 
       for (let l = 0; l < 4; l++) {
-        const lodInfo = av.lods[Math.min(l, lodCount - 1)];
+        const lodInfo = lods[a][Math.min(l, lodCount - 1)];
         const geo = new THREE.InstancedBufferGeometry();
         geo.setAttribute('position', this.sharedPos);
         geo.setAttribute('aNormalAo', this.sharedNormAo);
