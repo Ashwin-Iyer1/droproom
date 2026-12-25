@@ -69,9 +69,11 @@ uniform highp sampler2D uPoseRow0;
 uniform highp sampler2D uPoseRow1;
 uniform highp sampler2D uPoseRow2;
 uniform vec3 uAnchorPos[${MAX_AVATAR_ANCHORS}];
+uniform vec3 uAnchorAxis[${MAX_AVATAR_ANCHORS}];
 uniform float uTime;
 uniform float uWaveFlag;
 uniform float uUprightHold;
+uniform float uAlignAxis;
 uniform vec2 uUvScale;
 
 out vec3 vWorldPos;
@@ -135,10 +137,21 @@ void main() {
     skN = normalize(tiltedN + vec3(0.0, 1e-5, 0.0));
   } else {
     // Rigid bone-rotated props (caps, sunglasses, glowsticks, bracelets)
-    vec3 bindP = uAnchorPos[av] + lp;
+    vec3 bp = lp;
+    vec3 bn = ln;
+    if (uAlignAxis > 0.5) {
+      // Align prop +Y to the avatar's actual bind-pose forearm/hand axis (handles A-pose & T-pose rigs cleanly)
+      vec3 ay = normalize(uAnchorAxis[av]);
+      vec3 ref = abs(ay.z) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 0.0, 1.0);
+      vec3 ax = normalize(cross(ay, ref));
+      vec3 az = cross(ax, ay);
+      bp = ax * lp.x + ay * lp.y + az * lp.z;
+      bn = normalize(ax * ln.x + ay * ln.y + az * ln.z);
+    }
+    vec3 bindP = uAnchorPos[av] + bp;
     vec4 p4 = vec4(bindP, 1.0);
     skPos = vec3(dot(r0, p4), dot(r1, p4), dot(r2, p4));
-    skN = normalize(vec3(dot(r0.xyz, ln), dot(r1.xyz, ln), dot(r2.xyz, ln)) + vec3(0.0, 1e-5, 0.0));
+    skN = normalize(vec3(dot(r0.xyz, bn), dot(r1.xyz, bn), dot(r2.xyz, bn)) + vec3(0.0, 1e-5, 0.0));
   }
 
   float sc = drFixed(inst, 2).x;
@@ -221,8 +234,10 @@ void main() {
     lit *= 1.0 - max(isScreen, isTorch);
     color = lit + screenGlow + torchGlow;
   } else if (uEmissiveMode > 0.5) {
-    // Light sticks & glow bracelets: rich HDR neon glow
-    color = base * vEmissive;
+    // Light sticks & glow bracelets: dark handle stays lit matte plastic while neon foam shaft/ring glows in linear HDR
+    float isGlow = smoothstep(0.15, 0.5, max(max(vTag.r, vTag.g), vTag.b));
+    vec3 handleLit = drDiffuse(vWorldPos, N) * vec3(0.025) + drSpecular(vWorldPos, N, V, 0.42) * 0.05;
+    color = mix(handleLit, base * vEmissive, isGlow);
   } else {
     // Standard lit props: caps, sunglasses, flags, drinks
     vec3 f0 = mix(vec3(0.04), base, uMetallic);
@@ -439,12 +454,21 @@ function flipV(geo: THREE.BufferGeometry): THREE.BufferGeometry {
   return geo;
 }
 
+function buildLightStickGeometry(): THREE.BufferGeometry {
+  // Real club LED foam baton: matte black battery grip inside the fist + bright glowing neon wand extending past knuckles
+  const handle = ensureVertexColor(new THREE.CylinderGeometry(0.014, 0.013, 0.065, 8).translate(0, 0.02, 0), 0.03, 0.03, 0.035);
+  const wand = ensureVertexColor(new THREE.CylinderGeometry(0.013, 0.013, 0.22, 8).translate(0, 0.16, 0), 1.0, 1.0, 1.0);
+  const cap = ensureVertexColor(new THREE.SphereGeometry(0.013, 8, 5, 0, Math.PI * 2, 0, Math.PI * 0.5).translate(0, 0.27, 0), 1.0, 1.0, 1.0);
+  return mergeGeometries([handle, wand, cap]);
+}
+
 function buildFlagGeometry(): THREE.BufferGeometry {
-  const pole = ensureVertexColor(new THREE.CylinderGeometry(0.009, 0.010, 1.35, 6).translate(0, 0.65, 0.02), 0.18, 0.18, 0.20);
+  // Tall festival totem pole so banners wave proudly above heads instead of blocking faces
+  const pole = ensureVertexColor(new THREE.CylinderGeometry(0.011, 0.012, 2.05, 6).translate(0, 1.00, 0.02), 0.24, 0.24, 0.26);
   // 8x2 subdivided flag cloth attached near top of pole
-  const banner = flipV(new THREE.PlaneGeometry(0.72, 0.44, 8, 2));
+  const banner = flipV(new THREE.PlaneGeometry(0.74, 0.45, 8, 2));
   // Shift so uv.x = 0 touches pole, uv.x = 1 is free waving tail
-  banner.translate(0.36, 1.08, 0.02);
+  banner.translate(0.37, 1.76, 0.02);
   ensureVertexColor(banner, 1, 1, 1);
   return mergeGeometries([pole, banner]);
 }
@@ -607,18 +631,20 @@ function createFlagsAtlas(): THREE.Texture {
   const ctx = canvas.getContext('2d')!;
 
   const patterns: Array<(ox: number, oy: number) => void> = [
-    // 0: Electric sunburst
+    // 0: Neon heart. (Never rays around a disc: that is the Japanese war flag to many people)
     (ox, oy) => {
       ctx.fillStyle = '#120824'; ctx.fillRect(ox, oy, 256, 256);
-      ctx.fillStyle = '#ff2a85';
-      for (let k = 0; k < 12; k++) {
-        const a = (k / 12) * Math.PI * 2;
-        ctx.beginPath(); ctx.moveTo(ox + 128, oy + 128);
-        ctx.lineTo(ox + 128 + Math.cos(a) * 190, oy + 128 + Math.sin(a) * 190);
-        ctx.lineTo(ox + 128 + Math.cos(a + 0.24) * 190, oy + 128 + Math.sin(a + 0.24) * 190);
-        ctx.closePath(); ctx.fill();
-      }
-      ctx.fillStyle = '#20f4ff'; ctx.beginPath(); ctx.arc(ox + 128, oy + 128, 42, 0, Math.PI * 2); ctx.fill();
+      const heart = (s: number): void => {
+        ctx.beginPath(); ctx.moveTo(0, 92 * s);
+        ctx.bezierCurveTo(-190 * s, -20 * s, -80 * s, -140 * s, 0, -48 * s);
+        ctx.bezierCurveTo(80 * s, -140 * s, 190 * s, -20 * s, 0, 92 * s);
+        ctx.closePath();
+      };
+      // the cloth is wider than high, the drawing is square
+      ctx.save(); ctx.translate(ox + 128, oy + 132); ctx.scale(0.62, 1);
+      ctx.fillStyle = '#ff2a85'; heart(1.16); ctx.fill();
+      ctx.strokeStyle = '#20f4ff'; ctx.lineWidth = 11; heart(0.72); ctx.stroke();
+      ctx.restore();
     },
     // 1: Neon soundwave bars
     (ox, oy) => {
@@ -711,6 +737,10 @@ export class CrowdProps {
 
     const handRAnchors = makeAnchors((a) => a.handR);
     const handLAnchors = makeAnchors((a) => a.handL);
+    const wristLAnchors = makeAnchors((a) => a.wristL);
+    const wristLAxes = makeAnchors((a) => a.wristLDir);
+    const handRAxes = makeAnchors((a) => a.handRDir);
+    const upAxes = makeAnchors(() => new THREE.Vector3(0, 1, 0));
     const eyeAnchors = makeAnchors((a) => a.eyeCenter);
     const crownAnchors = makeAnchors((a) => a.crownTop);
 
@@ -727,6 +757,7 @@ export class CrowdProps {
         emissiveMode?: number;
         waveFlag?: boolean;
         uprightHold?: boolean;
+        alignAxis?: THREE.Vector3[];
         uvScale?: [number, number];
         doubleSide?: boolean;
         /** 0 = plain, 1 = phone, 2 = neon, 3 = sign */
@@ -762,9 +793,11 @@ export class CrowdProps {
           uPoseRow1: { value: posePass.row1Texture },
           uPoseRow2: { value: posePass.row2Texture },
           uAnchorPos: { value: anchors },
+          uAnchorAxis: { value: opts.alignAxis ?? upAxes },
           uTime: this.time,
           uWaveFlag: { value: opts.waveFlag ? 1 : 0 },
           uUprightHold: { value: opts.uprightHold ? 1 : 0 },
+          uAlignAxis: { value: opts.alignAxis ? 1 : 0 },
           uUvScale: { value: new THREE.Vector2(...(opts.uvScale ?? [1, 1])) },
           uMap: { value: opts.map ?? null },
           uHasMap: { value: opts.map ? 1 : 0 },
@@ -810,13 +843,15 @@ export class CrowdProps {
     buildBatch('phones', buildPhoneGeometry(), phoneOwners, 15, handRAnchors, { emissiveMode: 2, uprightHold: true, kind: 1 });
     buildBatch(
       'sticks',
-      ensureVertexColor(new THREE.CylinderGeometry(0.015, 0.014, 0.28, 7).translate(0, -0.14, 0.02), 1, 1, 1),
-      stickOwners, 15, handRAnchors, { emissiveMode: 1, kind: 2 },
+      // Handle held in palm, glowing foam baton extends cleanly along handRDir (+Y after axis alignment)
+      buildLightStickGeometry(),
+      stickOwners, 15, handRAnchors, { emissiveMode: 1, alignAxis: handRAxes, kind: 2 },
     );
     buildBatch(
       'bracelets',
-      ensureVertexColor(new THREE.TorusGeometry(0.038, 0.006, 5, 10).rotateX(Math.PI / 2).translate(0, 0.04, 0), 1, 1, 1),
-      braceOwners, 9, handLAnchors, { emissiveMode: 1, kind: 2 },
+      // Hole axis (+Y) aligned with forearm->wrist axis on forearmL (bone 8) so it wraps snugly around the wrist
+      ensureVertexColor(new THREE.TorusGeometry(0.036, 0.0055, 6, 12).rotateX(Math.PI / 2), 1, 1, 1),
+      braceOwners, 8, wristLAnchors, { emissiveMode: 1, alignAxis: wristLAxes, kind: 2 },
     );
     buildBatch('glasses', buildSunglassesGeometry(), glassOwners, 5, eyeAnchors, { roughness: 0.08, metallic: 0.75 });
     buildBatch('caps', buildCapGeometry(), capOwners, 5, crownAnchors, { roughness: 0.78, metallic: 0.0 });

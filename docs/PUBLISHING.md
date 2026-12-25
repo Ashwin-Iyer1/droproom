@@ -43,6 +43,9 @@ You must be 18, or have the permission of a parent ([terms](https://itch.io/docs
 | Community | Comments |
 | Visibility | *Draft* first. *Restricted* with a password to let friends try it. *Public* when you are happy |
 
+   After a change to the club, or for another name on the cover, take the pictures again. It takes half a minute:
+   `node tools/store-pictures.mjs --title "NEW NAME" --line "You play. 1,200 people react."`
+
 4. Look at the page as a visitor, download the zip on another PC, unpack and start it.
 5. Set it to *Public*. It appears in the search [when it is public and has a cover, a description and a download](https://itch.io/docs/creators/getting-indexed).
 

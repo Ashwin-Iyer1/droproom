@@ -58,6 +58,12 @@ Each of them can be missing, and the show goes on with the others.
 
 **No brand names in the picture.** The controller in the booth looks like the one on your desk, but carries the name of the club. Names of products are only used to say what the app works with.
 
+**Flags and signs mean nothing outside the club.** One flag used to show rays around a disc. To many people that is the war flag of Japan, so it is a heart now. Look at every new pattern with that in mind.
+
+**The DJ's view stays free.** Nobody with a flag stands in front of the neon sign, no sign hides another one, and nobody stands right in front of the lens in the crowd camera (`src/crowd/placement.ts`).
+
+**Every lamp stands on something.** The room can be seen from five places. A projector that looks fine from the booth can float in the air in the crowd's view.
+
 **Black before the drop.** The room goes dark for one beat, then everything hits on the first beat. This contrast matters more than any single effect.
 
 **Colours.** By default every drop brings a new look. A DJ who picks a gradient gets those two colours and white, and nothing else.

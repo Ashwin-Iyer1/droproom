@@ -8,7 +8,7 @@
  *  - Side balconies and back balcony lined at the rails + loose second row
  *  - Zero overlapping bodies, zero grid patterns
  */
-import { LIGHTMAP_AREA, VENUE } from '../core/venue';
+import { CAMERA_PRESETS, LIGHTMAP_AREA, VENUE } from '../core/venue';
 import { SeededRng, clamp, clamp01, smoothstep, valueNoise2D } from './rng';
 
 export type ZoneKind = 'pit' | 'barrier' | 'floor' | 'balconyL' | 'balconyR' | 'balconyBack';
@@ -90,6 +90,18 @@ export const GUARD_STEP = { y: 0.385, z: VENUE.barrierZ + 0.33 } as const;
 /** The fenced lighting desk in the middle of the floor (src/venue/rigging-props.ts), with room for a body around it */
 export function insideDesk(x: number, z: number): boolean {
   return Math.abs(x) < 2.1 && Math.abs(z + 24) < 1.45;
+}
+
+/** Small natural pocket around the `crowd` camera lens so no raised forearm or phone clips straight into the camera */
+function insideCrowdCamera(x: number, z: number): boolean {
+  const [cx, , cz] = CAMERA_PRESETS.crowd.pos;
+  const dx = x - cx;
+  const dz = z - cz;
+  if (dx * dx + dz * dz < 1.15 * 1.15) return true;
+  // Slightly wider pocket just in front of the lens along the sightline towards stage
+  const fx = x - (cx - 0.22);
+  const fz = z - (cz + 0.95);
+  return fx * fx + fz * fz < 0.95 * 0.95;
 }
 
 /** Target floor spacing in metres: ~0.55 m at barrier, ~0.90 m at back */
@@ -357,7 +369,7 @@ export function generatePlacement(crowdCount: number, avatarCount: number, staff
         pushPerson(zone, 'normal', x, VENUE.balconyY, zz, h, 0.65, groupCounter++);
         placed++;
       }
-      z -= rng.range(0.72, 1.15);
+      z -= rng.range(0.66, 0.94);
     }
     // Loose second row behind the rail
     for (let tries = 0; tries < count * 12 && placed < count && people.length < totalTarget; tries++) {
@@ -386,7 +398,7 @@ export function generatePlacement(crowdCount: number, avatarCount: number, staff
         pushPerson('balconyBack', 'normal', xx, VENUE.balconyY, zz, h, 0.68, groupCounter++);
         placed++;
       }
-      x += rng.range(0.76, 1.12);
+      x += rng.range(0.70, 0.98);
     }
     for (let tries = 0; tries < backTarget * 12 && placed < backTarget && people.length < totalTarget; tries++) {
       const xx = rng.range(bb.minX + 0.8, bb.maxX - 0.8);
@@ -443,13 +455,13 @@ export function generatePlacement(crowdCount: number, avatarCount: number, staff
     const uRaw = rng.next();
     const u = Math.pow(uRaw, 1.38);
     const z = fl.frontZ - 0.55 - u * (fl.frontZ - 0.55 - fl.backZ);
-    // Slight bell-curve bias in X toward center stage, wider in the back
-    const maxSpread = 11.2 + u * 4.1;
+    // Keep outer crowd naturally tucked away from the bare side-balcony stairs while widening slightly toward the back
+    const maxSpread = 10.6 + u * 2.8;
     const xRaw = (rng.next() + rng.next() - 1) * maxSpread;
-    const x = clamp(xRaw, fl.minX + 0.5, fl.maxX - 0.5);
+    const x = clamp(xRaw, fl.minX + 1.5, fl.maxX - 1.5);
 
     // Loose organic path to the bar: reject almost all spawns in corridor
-    if (insideDesk(x, z)) continue;
+    if (insideDesk(x, z) || insideCrowdCamera(x, z)) continue;
     const barPath = barPathMask(x, z);
     if (barPath > 0.2 && rng.next() < barPath * 0.96) continue;
 
@@ -480,8 +492,8 @@ export function generatePlacement(crowdCount: number, avatarCount: number, staff
         const dist = rng.range(Math.max(0.51, spacing * 0.9), spacing * 1.25);
         const fx = x + Math.cos(ang) * dist;
         const fz = z + Math.sin(ang) * dist;
-        if (fx < fl.minX + 0.5 || fx > fl.maxX - 0.5 || fz > fl.frontZ - 0.45 || fz < fl.backZ + 0.5) continue;
-        if (barPathMask(fx, fz) > 0.55 || insideDesk(fx, fz)) continue;
+        if (fx < fl.minX + 1.3 || fx > fl.maxX - 1.3 || fz > fl.frontZ - 0.45 || fz < fl.backZ + 0.5) continue;
+        if (barPathMask(fx, fz) > 0.55 || insideDesk(fx, fz) || insideCrowdCamera(fx, fz)) continue;
         if (!hash.canPlace(fx, 0, fz, Math.max(MIN_BODY_SPACING, spacing * 0.88))) continue;
         // Back-row friends angle slightly toward each other; front-row friends face the DJ
         const toAnchor = headingToward(fx, fz, x, z);
@@ -510,14 +522,15 @@ export function generatePlacement(crowdCount: number, avatarCount: number, staff
   let relaxTries = 0;
   while (people.length < totalTarget && relaxTries < 30000) {
     relaxTries++;
-    const x = rng.range(fl.minX + 0.5, fl.maxX - 0.5);
+    const x = rng.range(fl.minX + 1.4, fl.maxX - 1.4);
     const z = rng.range(fl.backZ + 0.5, fl.frontZ - 0.55);
-    if (insideDesk(x, z) || (barPathMask(x, z) > 0.45 && relaxTries < 22000)) continue;
+    if (insideDesk(x, z) || insideCrowdCamera(x, z) || (barPathMask(x, z) > 0.45 && relaxTries < 22000)) continue;
     if (!hash.canPlace(x, 0, z, MIN_BODY_SPACING)) continue;
     pushPerson('floor', 'normal', x, 0, z, headingToward(x, z, 0, 0.6) + rng.range(-0.25, 0.25), MIN_BODY_SPACING, groupCounter++);
   }
 
   // 6. Assign 8 hand-made cardboard & LED signs to well-placed mid-front / mid floor fans
+  //    Enforce both 2D distance AND angular sightline separation from the DJ booth so no two signs stack on top of each other.
   const signCandidates = people.filter(
     (p) => p.zone === 'floor' && p.role !== 'tired' && p.role !== 'carrier' && p.z < -6.2 && p.z > -20.5 && Math.abs(p.x) < 9.5,
   );
@@ -528,10 +541,13 @@ export function generatePlacement(crowdCount: number, avatarCount: number, staff
     for (const c of signCandidates) {
       if (c.signIndex >= 0) continue;
       let minD = 99;
+      let minAng = 99;
+      const cAng = Math.atan2(c.x, 0.6 - c.z);
       for (const prev of chosenSigns) {
         minD = Math.min(minD, Math.hypot(c.x - prev.x, c.z - prev.z));
+        minAng = Math.min(minAng, Math.abs(cAng - Math.atan2(prev.x, 0.6 - prev.z)));
       }
-      if (minD < 2.8) continue;
+      if (minD < 3.0 || minAng < 0.13) continue;
       const score = minD * 0.6 + c.fanLevel * 2.0 - Math.abs(c.x) * 0.3 + rng.next() * 0.8;
       if (score > bestScore) {
         bestScore = score;
@@ -572,8 +588,10 @@ export function generatePlacement(crowdCount: number, avatarCount: number, staff
   }
 
   // 7. Assign 5 flags in mid/back floor (and 1-2 to shoulder riders!)
+  //    They fly high, so nobody with a flag stands between the DJ and the neon sign over the bar.
   const flagCandidates = people.filter(
     (p) =>
+      Math.abs(Math.atan2(p.x - VENUE.eye[0], VENUE.eye[2] - p.z)) > 0.17 &&
       (p.role === 'rider' || (p.zone === 'floor' && p.z < -11.0 && p.z > -26.0 && Math.abs(p.x) < 11.5)) &&
       p.signIndex < 0 &&
       p.role !== 'carrier' &&

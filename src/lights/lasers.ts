@@ -27,16 +27,16 @@ const MAX_SHEET_INDICES = MAX_SHEET_QUADS * 6;
 
 interface Emitter { readonly x: number; readonly y: number; readonly z: number }
 
-const BACK_Z = VENUE.roomBackZ + 1.5;
-/** 0,1 stage corners  2,3,4 behind the DJ  5,6 second truss  7,8,9 back wall (left, centre, right) */
+const BACK_Z = VENUE.roomBackZ + 0.35;
+/** 0,1 stage corners (on stage deck)  2,3,4 top bezel above LED wall  5,6 second truss  7,8,9 back wall */
 const PROJECTORS: readonly Emitter[] = [
-  { x: -8.8, y: 3.55, z: -1.65 }, { x: 8.8, y: 3.55, z: -1.65 },
-  { x: -4.2, y: 6.25, z: 4.35 }, { x: 4.2, y: 6.25, z: 4.35 }, { x: 0, y: 7.25, z: 4.45 },
+  { x: -8.8, y: VENUE.stageY + 0.14, z: -1.65 }, { x: 8.8, y: VENUE.stageY + 0.14, z: -1.65 },
+  { x: -4.2, y: 8.88, z: 4.85 }, { x: 4.2, y: 8.88, z: 4.85 }, { x: 0, y: 8.88, z: 4.85 },
   { x: -8.2, y: 9.25, z: VENUE.trussZ[1] }, { x: 8.2, y: 9.25, z: VENUE.trussZ[1] },
   { x: -9.5, y: 7.45, z: BACK_Z }, { x: 0, y: 8.25, z: BACK_Z }, { x: 9.5, y: 7.45, z: BACK_Z },
 ];
 const row = (n: number, halfW: number, y: number, z: number): Emitter[] => Array.from({ length: n }, (_, i) => ({ x: lerp(-halfW, halfW, i / (n - 1)), y, z }));
-const STAGE_EDGE = row(14, 9.1, VENUE.stageY + 0.35, VENUE.stageFrontZ - 0.05);
+const STAGE_EDGE = row(14, 9.1, VENUE.stageY + 0.08, VENUE.stageFrontZ + 0.10);
 const TRUSS_NEAR = row(16, 13.2, VENUE.trussY - 0.3, VENUE.trussZ[1] - 0.3);
 const TRUSS_FAR = row(16, 13.2, VENUE.trussY - 0.3, VENUE.trussZ[2] - 0.3);
 /** five heights on each side wall, in the same plane as TRUSS_NEAR: together they draw a cage */
@@ -708,7 +708,7 @@ export class LaserSystem {
     const wave = Math.sin(u * 4.5 + phase * dir) * 0.03 + Math.cos(u * 2.2 - phase * 0.7) * 0.022;
     out.set(Math.sin(u * spread), base + wave + jit * 0.3, -dir * Math.cos(u * spread));
   }
-  private readonly canopyOut = (frac: number, out: THREE.Vector3): void => this.canopy(frac, out, 0.86, -0.012 + this.args.lift * 0.3, 1);
+  private readonly canopyOut = (frac: number, out: THREE.Vector3): void => this.canopy(frac, out, 0.86, -0.048 + this.args.lift * 0.3, 1);
   private readonly canopyBack = (frac: number, out: THREE.Vector3): void => this.canopy(frac, out, 0.8, 0, -1);
 
   /** Three fans on the back wall. Open and shut like hands every two beats, and roll over from bar to bar */

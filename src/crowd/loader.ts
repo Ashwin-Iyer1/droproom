@@ -19,6 +19,8 @@ export interface AvatarAnchors {
   capFits: boolean;
   handL: THREE.Vector3;
   handR: THREE.Vector3;
+  wristL: THREE.Vector3;
+  wristLDir: THREE.Vector3;
   handLDir: THREE.Vector3;
   handRDir: THREE.Vector3;
 }
@@ -62,6 +64,7 @@ export function bindPositionFromInverseBind(invBind: readonly number[], boneIdx:
 /** Derive exact head/hand prop anchors in bind-pose model space from inverseBind (works for Rocketbox & stand-in!). */
 export function computeAvatarAnchors(avatar: CrowdAvatar): AvatarAnchors {
   const headJoint = bindPositionFromInverseBind(avatar.inverseBind, 5, new THREE.Vector3());
+  const foreLJ = bindPositionFromInverseBind(avatar.inverseBind, 8, new THREE.Vector3());
   const handLJ = bindPositionFromInverseBind(avatar.inverseBind, 9, new THREE.Vector3());
   const fingLJ = bindPositionFromInverseBind(avatar.inverseBind, 10, new THREE.Vector3());
   const handRJ = bindPositionFromInverseBind(avatar.inverseBind, 15, new THREE.Vector3());
@@ -74,6 +77,11 @@ export function computeAvatarAnchors(avatar: CrowdAvatar): AvatarAnchors {
 
   const handL = handLJ.clone().lerp(fingLJ, 0.45);
   const handR = handRJ.clone().lerp(fingRJ, 0.45);
+  // Sit glow bracelets snugly on the lower forearm/wrist (~3 cm up from the wrist joint)
+  const wristL = handLJ.clone().lerp(foreLJ, 0.14);
+  const wristLDir = handLJ.clone().sub(foreLJ);
+  if (wristLDir.lengthSq() < 1e-5) wristLDir.set(0.15, -1, 0);
+  wristLDir.normalize();
   const handLDir = fingLJ.clone().sub(handLJ);
   if (handLDir.lengthSq() < 1e-5) handLDir.set(0.15, -1, 0);
   handLDir.normalize();
@@ -82,7 +90,7 @@ export function computeAvatarAnchors(avatar: CrowdAvatar): AvatarAnchors {
   handRDir.normalize();
 
   const neck = bindPositionFromInverseBind(avatar.inverseBind, 4, new THREE.Vector3());
-  return { headCenter, neck, capFits: true, eyeCenter, crownTop, handL, handR, handLDir, handRDir };
+  return { headCenter, neck, capFits: true, eyeCenter, crownTop, handL, handR, wristL, wristLDir, handLDir, handRDir };
 }
 
 /** half axes of the cap in props.ts, metres */

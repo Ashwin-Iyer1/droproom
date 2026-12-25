@@ -169,12 +169,12 @@ void main() {
     }
   }
 
-  //   3) Subtle ambient wash & strobe catch so motes glint on strobes too
-  vec3 totalLit = beamLit + uDrStrobe * 1.4 + uDrWash[0] * 0.06 + uDrWash[1] * 0.06;
+  //   3) Restrained ambient/strobe catch so motes glow primarily INSIDE active beams (never white snowballs on strobes)
+  vec3 totalLit = beamLit + uDrStrobe * 0.22 + uDrWash[0] * 0.03 + uDrWash[1] * 0.03;
   float lum = max(totalLit.r, max(totalLit.g, totalLit.b));
 
   // Cull dark motes in shadow so only illuminated dust in beams sparkles!
-  if (lum < 0.06 || uMaster <= 0.01) {
+  if (lum < 0.08 || uMaster <= 0.01) {
     gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
     vColor = vec3(0.0);
     vViewDist = 1.0;
@@ -187,12 +187,13 @@ void main() {
   vec4 mvPos = viewMatrix * vec4(wp, 1.0);
   vViewDist = -mvPos.z;
 
-  // Keep motes delicate (2-4 px) and fade out very close to lens or far away
-  float distFade = smoothstep(0.45, 1.6, vViewDist) * smoothstep(38.0, 14.0, vViewDist);
-  float sz = max(iHomeSize.w, vViewDist * 0.0018) * (0.85 + 0.35 * min(lum, 2.0));
+  // Keep motes razor-delicate (1.5-3 px) and cap angular size near the camera lens
+  float distFade = smoothstep(1.2, 2.8, vViewDist) * smoothstep(38.0, 14.0, vViewDist);
+  float baseSz = clamp(iHomeSize.w, vViewDist * 0.0012, vViewDist * 0.0034);
+  float sz = baseSz * (0.85 + 0.28 * min(lum, 1.8));
   mvPos.xy += position.xy * sz;
 
-  vColor = totalLit * (twinkle * distFade * uMaster * 1.35);
+  vColor = min(totalLit, vec3(3.2)) * (twinkle * distFade * uMaster * 1.25);
   gl_Position = projectionMatrix * mvPos;
 }
 `;
@@ -209,7 +210,7 @@ void main() {
   vec2 p = vUv * 2.0 - 1.0;
   float r2 = dot(p, p);
   if (r2 >= 1.0) discard;
-  float dotShape = exp(-r2 * 5.2) * (1.0 - r2);
+  float dotShape = exp(-r2 * 10.5) * (1.0 - r2);
   float occ = drSoftFade(vViewDist, 0.32);
   vec3 col = vColor * (dotShape * occ);
   if (max(col.r, max(col.g, col.b)) < 0.003) discard;
@@ -346,7 +347,7 @@ export class AtmosphereSystem {
       moteHome[o4] = x;
       moteHome[o4 + 1] = y;
       moteHome[o4 + 2] = z;
-      moteHome[o4 + 3] = 0.014 + r3 * 0.022;
+      moteHome[o4 + 3] = 0.0055 + r3 * 0.0065;
 
       moteDrift[o4] = 0.25 + r0 * 0.45;
       moteDrift[o4 + 1] = 0.20 + r1 * 0.40;

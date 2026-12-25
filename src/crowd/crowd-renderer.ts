@@ -313,6 +313,15 @@ void main() {
 
   // Tangent-space normal map perturbation (smoothly faded at far distance to prevent aliasing)
   float camDist = length(cameraPosition - vWorldPos);
+  // Close single-texel alpha pinholes in cloth masks up close so bright shirt base pixels never dot dark tops
+  if (clothMask < 0.5 && camDist < 12.0 && headQuad < 0.5 && cardQuad < 0.5) {
+    vec2 px = vec2(1.0 / 1024.0);
+    float aL = texture(uDetailMap, vUv + vec2(-px.x, 0.0)).a;
+    float aR = texture(uDetailMap, vUv + vec2(px.x, 0.0)).a;
+    float aU = texture(uDetailMap, vUv + vec2(0.0, -px.y)).a;
+    float aD = texture(uDetailMap, vUv + vec2(0.0, px.y)).a;
+    clothMask = max(clothMask, max(min(aL, aR), min(aU, aD)));
+  }
   float nStrength = 1.0 - smoothstep(14.0, 28.0, camDist);
   if (nStrength > 0.02) {
     vec2 nxy = (det.rg * 2.0 - 1.0) * nStrength;
@@ -368,10 +377,11 @@ void main() {
     spec = hairSpecular(vWorldPos, T, N, V, (fract(strand * 23.0) - 0.5) * 0.16, tint);
     diffuse *= 0.82;
   } else {
-    // sweat makes skin shinier when the room is hot
-    float effRough = mix(rough, mix(max(rough, 0.34), 0.30, vSweat * 0.7), isSkin);
-    float f0 = mix(0.035, 0.028, isSkin);
-    vec3 specCol = vec3(f0 + (1.0 - effRough) * fresnel * 0.16);
+    // Keep skin naturally satin-matte rather than wet plastic under bright white drop strobes; sweat adds a controlled upper-body sheen
+    float skinRough = mix(max(rough, 0.46), 0.37, vSweat * 0.65);
+    float effRough = mix(rough, skinRough, isSkin);
+    float f0 = mix(0.035, 0.026, isSkin);
+    vec3 specCol = vec3(f0 + (1.0 - effRough) * fresnel * 0.14);
     spec = drSpecular(vWorldPos, N, V, effRough) * specCol;
     if (isSkin > 0.05) {
       // Skin: light bleeds around the terminator and comes back red. The smooth geometry normal carries the scattered part
@@ -383,7 +393,12 @@ void main() {
       float lum = dot(light + scatter, vec3(0.30, 0.48, 0.22));
       soft = mix(soft, lum * vec3(1.32, 0.92, 0.76), 0.24);
       diffuse = mix(diffuse, soft * pow(albedo, vec3(1.06, 1.14, 1.18)) * 1.06, isSkin);
-      spec += drSpecular(vWorldPos, N, V, 0.22) * (0.020 * vSweat * isSkin);
+      // Sweat micro-sheen concentrated on face, neck and collarbones
+      float sweatZone = smoothstep(1.12, 1.56, vLocalY);
+      vec3 sweatSpec = drSpecular(vWorldPos, N, V, 0.28) * (0.012 * vSweat * sweatZone * isSkin);
+      // Soft-compress extreme strobe specular spikes on skin so faces never turn glossy plastic
+      vec3 skinSpec = spec + sweatSpec;
+      spec = mix(spec, skinSpec / (1.0 + skinSpec * 1.6), isSkin);
     }
   }
 
@@ -391,14 +406,14 @@ void main() {
   vec3 poolIrr;
   float poolFocus;
   drPoolDirection(vWorldPos, poolIrr, poolFocus);
-  vec3 rimSrc = uDrWash[1] * 1.1 + (uDrWash[2] + uDrWash[3]) * 0.35 + uDrWash[4] * 0.30 + uDrStrobe * 0.25 + poolIrr * 0.35;
+  vec3 rimSrc = uDrWash[1] * 1.42 + (uDrWash[2] + uDrWash[3]) * 0.42 + uDrWash[4] * 0.36 + uDrStrobe * 0.28 + poolIrr * 0.52;
   float topBias = smoothstep(-0.25, 0.80, N.y);
-  float edge = pow(1.0 - ndv, 3.6) * (0.4 + 0.6 * topBias);
-  vec3 rimTint = mix(albedo * 0.45 + 0.010, sqrt(max(albedo, vec3(0.0))) * 0.42, isHair);
+  float edge = pow(1.0 - ndv, mix(3.4, 3.0, max(isHair, isCloth))) * (0.4 + 0.6 * topBias);
+  vec3 rimTint = mix(albedo * 0.48 + 0.012, sqrt(max(albedo, vec3(0.0))) * 0.48, isHair);
   rimTint = mix(rimTint, albedo * vec3(0.62, 0.44, 0.38) + 0.012, isSkin);
   vec3 rim = rimSrc * edge * rimTint;
   // no single surface may get much brighter than white paper in the same light
-  rim = min(rim, vec3(0.9));
+  rim = min(rim, vec3(1.10));
 
   // Subtle ambient club reflection fill tinted by live washes (prevents crushed dead-black silhouette voids)
   vec3 envFill = uDrEnvTint * albedo * (0.07 + 0.04 * max(N.y, 0.0));

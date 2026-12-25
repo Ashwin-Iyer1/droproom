@@ -53,6 +53,7 @@ No test opens the microphone, takes the FLX4 away from rekordbox or records anyt
 ```
 node tools/shot.mjs --app "demo=1&beat=150" --beats 158,160.2,168 --out tests/shots/app     pictures of the real app at exact beats
 node tools/shot.mjs --mods lights,crowd --t 46 --cam pov --out tests/shots/mix              pictures of single modules
+node tools/store-pictures.mjs                                                                the pictures in the README and on the store page, taken again
 node tools/frame-profile.mjs --vsync 1 --size 3840x2160                                      time per frame and module
 node tools/light-levels.mjs --from 318                                                       brightness of the crowd per beat, flashes per second
 node tools/sound-levels.mjs --from 150                                                       loudness of music and crowd
