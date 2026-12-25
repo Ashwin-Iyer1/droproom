@@ -78,8 +78,13 @@ Recorded with `tools/live-log.mjs --trace`, replayed with `tools/replay.mjs`. Ea
   `beat - skipped`, which only runs forward.
 - **A drop at the end of a loop looks real** until the record jumps back. Without the buttons of the FLX4 nobody can know, so the show takes
   that drop back and builds up again.
-- **A fader that is closed for a moment changes nothing.** The record keeps the lead for four beats, unless the DJ has cut to the other one's drop.
-- **Calm on paper, loud in the room.** After six beats of kick and bass it is a groove, whatever the analysis calls that part.
+- **A fader that is closed for a moment changes nothing**, and neither does one that is still on its way. The record keeps the lead for four beats,
+  unless the DJ has cut to the other one's drop.
+- **A drop needs a bass that comes in.** A record that is faded in over a running beat, in the middle of its own drop part, is no drop.
+- **A pad tells more than its first press.** Nobody can read which hot cue pads are taken. The first press may only have set the cue, so the time
+  display has to show a jump. From the second press on the crowd answers at once.
+- **Calm on paper, loud in the room.** After six beats of kick and bass it is a groove, whatever the analysis calls that part. A record that takes
+  over just before its calm part does not stop the party either.
 - **A LOW knob takes away only what is there.** In a part without bass it is no bass cut.
 
 ## Frame loop

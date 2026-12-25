@@ -254,13 +254,14 @@ export class GestureDetector {
     return heard && m.scratching ? clamp01(0.45 + Math.min(off, 2) * 0.35) : 0;
   }
   /** a pad of the controller. The crowd hears what it does before the time display has moved */
-  private pad(i: DeckIndex, d: DeckTracker, { mode, pad }: PadHit, m: DeckMemory, now: number, emit: Emit): void {
+  private pad(i: DeckIndex, d: DeckTracker, { mode, pad, again }: PadHit, m: DeckMemory, now: number, emit: Emit): void {
     if (mode === PadMode.fx1 || mode === PadMode.fx2 || mode === PadMode.sampler) emit('fxHit', 0.6, i);
     else if (mode === PadMode.hotCue) {
-      // a cue that is not saved in the track has only just been set, or the time display will tell
+      // rekordbox keeps the cues in its database, the analysis files seldom have them. The first press on a pad may only have set its cue: then
+      // the time display has to tell
       const cue = d.track?.cues.find((c) => c.hot && c.index === pad);
-      if (!cue) return;
-      emit('hotcue', clamp01(0.4 + Math.abs(cue.t - d.position) / 60), i);
+      if (!cue && !again) return;
+      emit('hotcue', cue ? clamp01(0.4 + Math.abs(cue.t - d.position) / 60) : 0.55, i);
       d.hands.place();
     } else if (mode === PadMode.keyboard || mode === PadMode.keyShift) { emit('hotcue', 0.5, i); d.hands.place(); }
     else return;

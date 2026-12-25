@@ -53,7 +53,9 @@ With a real set on the MacBook Pro, rekordbox and Droproom side by side, 1,200 p
 | rekordbox | 77 % of one core with two decks. Its clock stayed within 0.012 % of the computer's: no stumble |
 | Knobs and faders | the window and the FLX4 agree to 0.4 %. The window is 1 to 8 ms later in the middle, 128 ms at worst |
 | Analysis files | found for all six tracks that were looked at, with beat grid and phrases |
-| The drop | all eight planned drops of the leading record within 0.15 beat, the countdown at most 34 ms off |
+| The drop | a recorded set, played again to the app: all ten drops that the room could hear, and none too many. The countdown is at most 34 ms off |
+| Loops before a drop | the countdown never went back up. The dancers stayed within 1.24 times their speed for 99 % of the time, 1.6 times at worst |
+| Hands | scratching was seen for 98 % of the time that a hand moved the record. Pads answer after 1 to 12 ms |
 | The sound | arrives after 20 ms, with the exact time it was played |
 | PC MASTER OUT off | the crowd heard the FLX4 alone for three minutes. When it is switched, rekordbox itself is silent for up to 3 s |
 | FLX4 | 17,377 messages in one evening, all understood, rekordbox was not disturbed |

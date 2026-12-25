@@ -91,6 +91,30 @@ describe('a record that is faded in and out over a running beat', () => {
       expect(r.types(from).filter((t) => t === 'breakdown'), `${takes} s, seed ${seed}`).toEqual([]);
     }
   });
+  it('may take over right before its calm part: the party goes on', () => {
+    for (const before of [3, 1, 0]) {
+      const r = rigWithTrack(126); r.decks[0].seekBeat(180); r.run(BEAT * 4);
+      r.load(1, 'Calm on paper', CALM_ON_PAPER, 126);
+      r.decks[1].parts = CALM_ON_PAPER.map((p, i) => (i === 1 ? { ...p, bass: 0.9 } : p));
+      r.decks[1].fader = 0; r.decks[1].position = r.decks[0].position - 150 * BEAT; r.decks[1].playing = true;
+      r.until(1, 64 - before - 1);
+      const from = r.log.length;
+      r.decks[1].fader = 1; fade(r, 0, 0, 0.1); r.run(BEAT * 24);
+      expect(r.brain.gestures.dominant, `${before} beats`).toBe(1);
+      expect(r.types(from).filter((t) => t === 'breakdown' || t === 'drop'), `${before} beats`).toEqual([]);
+    }
+  });
+  it('and its real breakdown is one, two beats later at most', () => {
+    const r = rigWithTrack(126); r.decks[0].seekBeat(180); r.run(BEAT * 4);
+    r.load(1, 'Track B', CLUB_TRACK, 126);
+    r.decks[1].fader = 0; r.decks[1].position = r.decks[0].position - 100 * BEAT; r.decks[1].playing = true;
+    r.until(1, 94);
+    const from = r.log.length;
+    r.decks[1].fader = 1; fade(r, 0, 0, 0.1); r.run(BEAT * 10);
+    const calm = r.log.slice(from).filter((e) => e.type === 'breakdown');
+    expect(calm).toHaveLength(1);
+    expect(calm[0].deckBeat[1] - 96).toBeLessThan(4);
+  });
   it('brings one when the room was without bass', () => {
     // the first record goes on unheard to beat 176, the second one is in its breakdown
     const r = both(150, 98); r.decks[0].fader = 0; r.run(BEAT * 26);

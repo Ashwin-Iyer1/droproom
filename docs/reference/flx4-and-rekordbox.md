@@ -61,6 +61,7 @@ Found out in December 2026 on a MacBook Pro (M3 Pro, macOS 27.2) with rekordbox 
 - With the FX panel closed there are no `COLOR Knob` and `FX Level/Depth` controls. On a Mac that does not matter: the FLX4 tells its filter knobs itself.
 - A loop shows only in the time display, which jumps back by the length of the loop. After 4 BEAT/EXIT, LOOP OUT or a BEAT LOOP pad the first jump comes one loop length later. The button alone proves nothing: sometimes no loop follows.
 - When PC MASTER OUT is switched, rekordbox starts its sound anew and asks the FLX4 for all positions: a burst of messages in which nothing has moved.
+- Below the letter of every hot cue pad (A to H) the window shows the time of its cue in whole seconds, in HOT CUE mode. Not used: the second press on a pad proves its cue as well.
 - rekordbox writes no log that would help, and its database is none of our business.
 
 ## ANLZ files
@@ -71,7 +72,8 @@ Container `PMAI`: u32 header length at +4, then tags: 4-char id, u32 header leng
 - `PSSI` (EXT): phrases, NOT masked here. u32 entry size (24) at +12, u16 count at +16, u16 mood at +18 (1 high, 2 mid, 3 low), u16 end beat at +26,
   entries from +32: u16 index, u16 beat, u16 kind, ...
   High: 1 Intro, 2 Up, 3 Down, 5 Chorus, 6 Outro. Mid: 1 Intro, 2-7 Verse 1-6, 8 Bridge, 9 Chorus, 10 Outro. Low: 1 Intro, 2-4 Verse 1, 5-7 Verse 2, 8 Bridge, 9 Chorus, 10 Outro
-- `PCOB` / `PCO2`: cues and hot cues. `PWV3` (EXT): waveform detail, 150 entries per second (length / 150 = track duration). `PWV5`: colour waveform
+- `PCOB` / `PCO2`: cues, hot cues and saved loops. The lists are there, but empty in every file on the PC and on the Mac: rekordbox keeps its cues in the database. The app reads them all the same, in case another version fills them
+- `PWV3` (EXT): waveform detail, 150 entries per second (length / 150 = track duration). `PWV5`: colour waveform
 A drop in club music is normally the start of a Chorus that follows Up, Down or Bridge.
 
 ## FLX4 MIDI
@@ -79,8 +81,8 @@ Official list: [DDJ-FLX4 List of MIDI messages](https://downloads.support.alphat
 
 Deck 1 = 90/B0, deck 2 = 91/B1. Pads 97 / 98 (shift) deck 1, 99 / 9A (shift) deck 2. FX 94/95. Mixer + browse 96/B6.
 Buttons: 7F press, 00 release. Knobs and faders are 14 bit (LSB on CC + 0x20).
-- PLAY 0B (shift 0E), CUE 0C (shift 48), SHIFT 3F, LOOP IN 10 / OUT 11 (shift 4C/4E), 4 BEAT/EXIT 4D (shift 50), CUE/LOOP CALL left 51 (shift 3E), right 53 (shift 3D), BEAT SYNC 58 (long 5C, shift 60), TEMPO CC 00/20 (min = "-" side)
-- Jog: platter CC 22 (vinyl on) / 23 (off), + shift 29, side CC 21, relative around 0x40 (41+ clockwise, 3F- counter-clockwise), 720 steps for one turn. Touch note 36 (shift 67). As soon as the hand has left the top only CC 21 comes, also while the platter is still spinning
+- PLAY 0B (shift 0E), CUE 0C (shift 48), SHIFT 3F, LOOP IN 10 / OUT 11 (shift 4C/4E), 4 BEAT/EXIT 4D (shift 50), CUE/LOOP CALL left 51 (shift 3E), right 53 (shift 3D), BEAT SYNC 58 (long 5C, shift 60), TEMPO CC 00/20 (min = "-" side; the whole way is the range chosen in rekordbox, normally 6 % up and down)
+- Jog: platter CC 22 (vinyl on) / 23 (off, never seen in a real set), + shift 29, side CC 21, relative around 0x40 (41+ clockwise, 3F- counter-clockwise), 720 steps for one turn. Touch note 36 (shift 67). As soon as the hand has left the top only CC 21 comes, also while the platter is still spinning
 - TRIM CC 04, EQ HI 07, MID 0B, LOW 0F, CH FADER 13. CFX B6 17 (ch 1) / 18 (ch 2). CROSSFADER B6 1F. MASTER LEVEL B6 08
 - MASTER CUE 96 63, CH CUE 54, MIC B6 05, SMART CFX 96 00, SMART FADER 96 01, HEADPHONE MIX B6 0C, HEADPHONE LEVEL B6 0D
 - FX: channel select 94 10 / 95 11, FX SELECT 94 63 (shift 64), BEAT left 94 4A right 94 4B, LEVEL/DEPTH B4 02, ON/OFF 94 or 95 47 (shift 43)

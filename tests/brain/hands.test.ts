@@ -51,6 +51,20 @@ describe('the platter', () => {
     hold(r, 0.6, () => -4); r.run(1);
     expect(r.types(from).filter((t) => t === 'backspin')).toHaveLength(1);
   });
+  it('a hand that lifts between two strokes goes on scratching', () => {
+    const r = mac(), from = r.log.length, s = r.brain.state;
+    hold(r, 0.7, () => 0); r.run(0.1);
+    hold(r, 0.5, (t) => Math.sin(t * 14) * 2.5);
+    expect(r.types(from).filter((t) => t === 'scratch')).toHaveLength(1);
+    expect(s.scratch).toBeGreaterThan(0.4);
+  });
+  it('a finger that brushes the top while it turns the ring does not', () => {
+    const r = mac(), from = r.log.length, { hands } = r.brain.decks[0];
+    hands.touch(true, true);
+    for (let k = 0; k < 3; k++) { hands.turn(2, true); r.run(1 / 60); }
+    hands.touch(false, false); r.run(1);
+    expect(r.types(from)).toEqual([]);
+  });
   it('without VINYL it only bends the tempo', () => {
     const r = mac(), from = r.log.length, { hands } = r.brain.decks[0];
     hands.turn(1, false); hands.touch(true, true);
@@ -88,6 +102,35 @@ describe('the pads', () => {
       const seen = r.types(from);
       expect(seen.filter((x) => x === 'scratch' || x === 'backspin'), `every ${every} s`).toEqual([]);
       expect(seen.filter((x) => x === 'hotcue').length, `every ${every} s`).toBeGreaterThan(8);
+    }
+  });
+  it('from the second press on a pad is a hot cue, also when the track knows of none', () => {
+    const press = (r: Rig, pad: number, shift = false) => r.brain.decks[0].controller({ kind: 'pad', deck: 0, bank: PadMode.hotCue, pad, down: true, shift }, r.now);
+    const hits = (r: Rig, from: number) => r.log.slice(from).filter((e) => e.type === 'hotcue');
+    const r = mac(), d = r.decks[0]; let from = r.log.length;
+    press(r, 0); d.seekBeat(64); r.run(2); // this one had a cue: the time display tells
+    expect(hits(r, from)).toHaveLength(1);
+    from = r.log.length; const at = r.now;
+    press(r, 0); d.seekBeat(64); r.run(2);
+    expect(hits(r, from)).toHaveLength(1);
+    expect(hits(r, from)[0].at - at).toBeLessThan(0.05);
+    from = r.log.length;
+    press(r, 5); r.run(2); // this one was empty and only remembers the place
+    expect(hits(r, from)).toHaveLength(0);
+    press(r, 5); d.seekBeat(70); r.run(2);
+    expect(hits(r, from)).toHaveLength(1);
+    from = r.log.length;
+    press(r, 5, true); press(r, 5); r.run(2); // deleted, and set again
+    expect(hits(r, from)).toHaveLength(0);
+  });
+  it('drumming on them is no scratch either', () => {
+    for (const every of [0.12, 0.24, 0.31]) {
+      const r = mac(), d = r.decks[0], from = r.log.length;
+      for (let k = 0; k < 16; k++) { r.brain.decks[0].hands.pad(PadMode.hotCue, k % 2); d.seekBeat(k % 2 ? 100 : 164); r.run(every); }
+      r.run(1.5);
+      const seen = r.types(from);
+      expect(seen.filter((x) => x === 'scratch' || x === 'backspin'), `every ${every} s`).toEqual([]);
+      expect(seen.filter((x) => x === 'hotcue').length, `every ${every} s`).toBeGreaterThan(11);
     }
   });
   it('an effect pad is an effect', () => {

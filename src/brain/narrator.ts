@@ -52,6 +52,8 @@ const RISING = 1.5;
 const RISER_MEMORY = 4.8;
 /** so many beats of kick and bass are no breakdown, whatever the analysis says */
 const PUMPING = 6;
+/** a record that has been leading for less than this is new, beats */
+const NEW = 8;
 
 /** kick and bass, all that dancing needs */
 const drives = (f: AudioFeatures): boolean => f.kickPresence > 0.6 && f.bassPresence > 0.55;
@@ -108,6 +110,10 @@ export class Narrator {
   private pumping = false;
   /** beats of kick and bass until now, whichever record they come from */
   private driving = 0;
+  /** beats this record has been telling the story */
+  private leads = 0;
+  /** the analysis said "calm" a moment ago, too */
+  private calm = false;
 
   private go(section: Section, emit: Emit, strength = 1): void {
     if (section === this.section) return;
@@ -235,8 +241,8 @@ export class Narrator {
     // that a loop has jumped back is noticed a moment later: what begins at its end was not played yet
     const reached = waits || released ? Math.min(this.reached, beat) : this.reached;
     this.reached = continuous ? Math.max(reached, beat) : beat;
-    // another record leads now, but kick and bass have gone on all the time: the party does not stop for its analysis
-    if (this.lastPlanId !== plan.id && this.driving >= PUMPING) { this.pumping = true; this.pump = PUMPING - 2; }
+    this.leads += beats;
+    if (this.lastPlanId !== plan.id) { this.leads = 0; this.calm = false; }
     this.lastPlanBeat = beat;
     this.lastPlanId = plan.id;
     this.lastPlace = plan.place;
@@ -341,7 +347,10 @@ export class Narrator {
 
   /** the analysis calls this part calm. A record with little bass on paper, or the other deck, may drive the room all the same */
   private notSoCalm(planned: Section, f: AudioFeatures, telling: boolean, beats: number): Section {
-    if (planned !== 'breakdown' && planned !== 'silence') { this.pump = 0; this.pumping = false; return planned; }
+    if (planned !== 'breakdown' && planned !== 'silence') { this.pump = 0; this.pumping = this.calm = false; return planned; }
+    // another record has just taken over, but kick and bass have gone on all the time: the party does not stop for its analysis
+    if (!this.calm && this.leads < NEW && this.driving >= PUMPING) { this.pumping = true; this.pump = PUMPING - 2; }
+    this.calm = true;
     // a bass that the DJ holds back says nothing about the track
     if (telling) this.pump = drives(f) ? Math.min(PUMPING + 2, this.pump + beats) : Math.max(0, this.pump - 2 * beats);
     if (this.pump >= PUMPING) this.pumping = true; else if (this.pump === 0) this.pumping = false;

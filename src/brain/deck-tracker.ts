@@ -62,6 +62,7 @@ export class DeckTracker {
       this.motion.reset();
       this.jumps.length = 0;
       this.loops.elsewhere();
+      this.hands.newRecord();
       this.loopIn = Infinity;
       this.raw.bpm = delta.bpm ?? 0;
       this.raw.trackBpm = delta.trackBpm ?? 0;
@@ -84,7 +85,7 @@ export class DeckTracker {
     if (c.kind === 'deck') this.apply(c.delta, now);
     else if (c.kind === 'jogTouch') this.hands.touch(c.down, this.playing);
     else if (c.kind === 'jog') this.hands.turn(c.ticks, c.top);
-    else if (c.kind === 'pad' && c.down && !c.shift) this.hands.pad(c.bank, c.pad);
+    else if (c.kind === 'pad' && c.down) { if (c.shift) this.hands.clearPad(c.bank, c.pad); else this.hands.pad(c.bank, c.pad); }
     else if (c.kind === 'button' && c.name === 'cue' && c.down) this.hands.place();
   }
   private use(m: Motion): void { if (this.motion !== m) { m.reset(); this.motion = m; } }

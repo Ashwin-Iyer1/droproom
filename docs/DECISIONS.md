@@ -48,7 +48,7 @@ Each of them can be missing, and the show goes on with the others.
 
 **Read positions like a time display.** rekordbox shows the time in steps of 0.1 s, and reading takes time. A reading can be late but never early, so the reading that proves the furthest position wins (`src/brain/motion.ts`).
 
-**A loop holds the story, not the party.** A DJ who loops the last bars before a drop wants the room to wait. So the countdown stands still, the dancing goes on, and the tension rises until the record is let go. The app knows a loop from the first jump back of the time display. A loop that is saved in the track, and on a Mac the loop buttons of the FLX4, tell it earlier.
+**A loop holds the story, not the party.** A DJ who loops the last bars before a drop wants the room to wait. So the countdown stands still, the dancing goes on, and the tension rises until the record is let go. The app knows a loop from the first jump back of the time display. On a Mac the loop buttons of the FLX4 tell it earlier. So would a loop in the analysis files, but rekordbox does not write its cues there.
 
 **The picture measures the computer.** Quality is *Automatic*: behind the loading screen the app draws the club in two sizes and measures the time. A fast computer keeps everything. Others give up pixels first (a Retina screen has plenty), then smooth edges, then people. During a set the quality only goes down, at most once a minute, and only when the graphics chip stays behind for six seconds. A quality chosen by hand stays.
 
