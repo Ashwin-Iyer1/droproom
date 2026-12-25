@@ -5,7 +5,7 @@
  *
  *   node tools/release.mjs                    build all parts and package them
  *   node tools/release.mjs --zip 1            and pack the folder for a download: release/Droproom-<version>-<system>.zip
- *   node tools/release.mjs --fuses 0          keep Electron's debugging switches. The tests that look inside the packaged app need them
+ *   node tools/release.mjs --fuses 0          keep Electron's debugging switches. tests/e2e/desktop.mjs needs them to look inside the packaged app
  *   node tools/release.mjs --arch universal   Mac: arm64 (Apple chip), x64 (Intel) or universal (both). Without it: like this Mac
  *   node tools/release.mjs --sign "<certificate>" [--notarize <keychain profile>]     Mac: see docs/MAC.md, "Signing"
  */

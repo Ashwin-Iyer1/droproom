@@ -23,7 +23,7 @@ How to give Droproom to other people as a fun app for DJs. Prices and rules were
 
 You must be 18, or have the permission of a parent ([terms](https://itch.io/docs/legal/terms)).
 
-1. Make the zip: `npm run release -- --zip 1` → `release/Droproom-1.0.0-windows.zip` (about 150 MB). Close Droproom first.
+1. Make the zip: `npm run release -- --zip 1` → `release/Droproom-1.0.0-windows.zip` (about 230 MB). Close Droproom first.
 2. Create an account at [itch.io](https://itch.io/register), then *Dashboard → Create new project*.
 3. Fill in the page:
 

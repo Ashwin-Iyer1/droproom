@@ -42,7 +42,7 @@ To work on the page inside the desktop app, start `npm run dev`, set the environ
 | `npm test` | brain, sound analysis, FLX4 messages, crowd, crowd sound, colours (about 20 s) | nothing |
 | `npm run test:app` | the app like a user would use it: demo set, keys, settings, a pretended helper with rekordbox and FLX4, a pretended Mac (about a minute and a half) | Chrome |
 | `npm run build && node tests/e2e/desktop.mjs` | the desktop app with the real helper, also when the helper hangs | Windows, a desktop |
-| `node tools/release.mjs --fuses 0 && node tests/e2e/start.mjs --exe release/Droproom/Droproom.app` | does the packaged app start, play and end? (`Droproom.exe` on Windows) | a desktop |
+| `npm run release && node tests/e2e/start.mjs --exe release/Droproom/Droproom.app` | does the finished app start, play and end? (`Droproom.exe` on Windows). On a Mac `--beat 1` also plays a beat out loud and checks that the crowd hears it | a desktop |
 | `dist-bridge/DroproomBridge.exe --selftest` | the helper's own tests | Windows |
 | `node tests/bridge/client.mjs --seconds 10` | does a helper keep to [the protocol](PROTOCOL.md)? | a helper |
 
@@ -72,7 +72,7 @@ Pictures and measurements use the real graphics card in a Chrome without a windo
 | `--zip 1` | also makes `release/Droproom-<version>-windows.zip` or `…-mac-arm64.zip` for a download |
 | `--arch universal` | Mac: one app for Apple chips and Intel. Default: the chip of this Mac |
 | `--sign "<certificate>" --notarize <profile>` | Mac: see [MAC.md](MAC.md#signing) |
-| `--fuses 0` | leaves Electron's debugging switches in. Only for tests that look inside the packaged app, never for a version you give away |
+| `--fuses 0` | leaves Electron's debugging switches in. Only for `tests/e2e/desktop.mjs --exe …`, never for a version you give away |
 
 The version number comes from `package.json`. The README in the package is the one of this repository without the parts between `<!-- GitHub only -->` marks.
 

@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 /**
  * Does the finished app start on this system? Entrance, demo set, sound of the computer, clean end. For build machines too, where nobody plays anything.
- *   node tools/release.mjs --fuses 0 && node tests/e2e/start.mjs --exe release/Droproom/Droproom.app       (Windows: Droproom.exe)
+ *   npm run release && node tests/e2e/start.mjs --exe release/Droproom/Droproom.app       (Windows: Droproom.exe)
  *   node tests/e2e/start.mjs                 the app as it was built with: npm run build
  *   --live 1     also opens the doors: on a Mac that makes the app listen to the computer, and macOS may ask for permission
  *   --beat 1     Mac: opens the doors, plays a simple beat out loud for 20 seconds, and checks that the crowd hears it
  * The window opens behind the others. Exit code 1 when a check fails.
  */
-import { _electron } from 'playwright-core';
+import { chromium } from 'playwright-core';
 import electronPath from 'electron';
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -36,15 +36,22 @@ function beatFile(seconds, bpm) {
   writeFileSync(file, out);
   return file;
 }
-const exe = args.exe ? resolve(args.exe) : null;
-const app = await _electron.launch({
-  executablePath: exe ? (exe.endsWith('.app') ? join(exe, 'Contents/MacOS/Droproom') : exe) : electronPath, args: exe ? [] : [resolve(import.meta.dirname, '../..')],
-  env: { ...process.env, DROPROOM_TEST: 'start=1' }, timeout: 60000,
-});
+const exe = args.exe ? resolve(args.exe) : null, port = 9400 + (process.pid % 500), notes = join(tmpdir(), `droproom-start-${process.pid}.txt`);
+const flags = [`--remote-debugging-port=${port}`];
+/** the finished app has no doors for test tools, but its page can be asked from outside */
+const app = exe?.endsWith('.app')
+  // like a double click. Started any other way, the question of macOS would be about the terminal and not about Droproom
+  ? spawn('open', ['-W', '-n', '--env', 'DROPROOM_TEST=start=1', '--stderr', notes, exe, '--args', ...flags], { stdio: 'ignore' })
+  : spawn(exe ?? electronPath, [...(exe ? [] : [resolve(import.meta.dirname, '../..')]), ...flags], { env: { ...process.env, DROPROOM_TEST: 'start=1' }, stdio: ['ignore', 'ignore', 'pipe'] });
 const log = [];
-app.process().stderr.on('data', (d) => log.push(String(d)));
+app.stderr?.on('data', (d) => log.push(String(d)));
+const ended = new Promise((done) => app.on('exit', () => done(true)));
+let page = null;
 try {
-  const page = await app.firstWindow();
+  let browser = null;
+  for (let i = 0; i < 60 && !browser; i++) { await new Promise((r) => setTimeout(r, 500)); browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`).catch(() => null); }
+  if (!browser) throw new Error('the app does not open');
+  page = browser.contexts()[0].pages()[0] ?? await browser.contexts()[0].waitForEvent('page', { timeout: 20000 });
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
   page.on('pageerror', (e) => errors.push(String(e.stack ?? e).slice(0, 500)));
@@ -89,9 +96,12 @@ try {
   check('no errors on the page', errors.length === 0, errors.slice(0, 3).join(' | '));
 } catch (error) { failed++; console.log(`FAIL ${error.stack ?? error}`); }
 finally {
-  const ended = await Promise.race([app.close().then(() => true), new Promise((r) => setTimeout(() => r(false), 10000))]);
-  check('the app ends by itself', ended);
+  await page?.evaluate(() => { window.close(); }).catch(() => {});
+  const byItself = await Promise.race([ended, new Promise((r) => setTimeout(() => r(false), 10000))]);
+  check('the app ends when its window is closed', byItself);
+  if (!byItself) app.kill();
 }
+if (existsSync(notes)) { log.push(readFileSync(notes, 'utf8')); rmSync(notes); }
 for (const l of log.join('').split('\n').filter((l) => /\[bridge\]|error/i.test(l)).slice(0, 8)) console.log(`     ${l.trim().slice(0, 200)}`);
 console.log(failed ? `${failed} failed` : 'all passed');
 process.exit(failed ? 1 : 0);
