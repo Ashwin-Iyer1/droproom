@@ -45,6 +45,7 @@ To work on the page inside the desktop app, start `npm run dev`, set the environ
 | `npm run test:app` | the app like a user would use it: demo set, keys, settings, a pretended helper with rekordbox and FLX4, a pretended Mac (about a minute and a half) | Chrome |
 | `npm run build && node tests/e2e/desktop.mjs` | the desktop app with the real helper, also when the helper hangs | Windows, a desktop |
 | `npm run release && node tests/e2e/start.mjs --exe release/Droproom/Droproom.app` | does the finished app start, play and end? (`Droproom.exe` on Windows). On a Mac `--beat 1` also plays a beat out loud and checks that the crowd hears it | a desktop |
+| `npm run release && node tests/e2e/mac-decks.mjs --exe release/Droproom/Droproom.app` | the whole way from a rekordbox window to the crowd, with a pretended rekordbox that turns its knobs | a Mac without rekordbox running, the Accessibility permission for the terminal |
 | `dist-bridge/DroproomBridge --selftest` | the helper's own tests. On a Mac add `tests/bridge/rekordbox-mac-window.jsonl`: a recorded rekordbox window, read like a real one | nothing |
 | `node tests/bridge/client.mjs --seconds 10` | does a helper keep to [the protocol](PROTOCOL.md)? | a helper |
 
@@ -93,7 +94,7 @@ gh run watch
 gh run download --name droproom-macOS
 ```
 
-The run does the type check, the unit tests, the helper's own tests, a start test with pictures, and uploads the finished zip for 14 days. On the Mac it also answers macOS's question about the sound, first with no and then with yes, and checks that the crowd hears a beat from another program (`.github/press.swift` presses the button), and it unpacks the zip like a download, to see the warning that visitors get. It only runs when you ask for it. For a public repository like this one it is free. In a private copy GitHub counts the minutes against a free monthly allowance ([prices](https://docs.github.com/en/billing/reference/actions-runner-pricing)), and a Mac costs about six times as much as Windows.
+The run does the type check, the unit tests, the helper's own tests, a start test with pictures, and uploads the finished zip for 14 days. On the Mac it also answers macOS's question about the sound, first with no and then with yes, and checks that the crowd hears a beat from another program (`.github/press.swift` presses the button). A pretended rekordbox shows whether the helper can follow the decks there. And it unpacks the zip like a download, to see the warning that visitors get. It only runs when you ask for it. For a public repository like this one it is free. In a private copy GitHub counts the minutes against a free monthly allowance ([prices](https://docs.github.com/en/billing/reference/actions-runner-pricing)), and a Mac costs about six times as much as Windows.
 
 ## Where things are
 

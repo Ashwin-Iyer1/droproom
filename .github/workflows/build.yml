@@ -64,6 +64,14 @@ jobs:
           echo "--- the answer is yes"; tccutil reset AudioCapture club.droproom.app || true
           /tmp/press "Allow" 60 &
           node tests/e2e/start.mjs --exe $app --shots shots/beat --beat 1
+      - name: From a rekordbox window to the crowd
+        if: runner.os == 'macOS'
+        run: |
+          app=release/Droproom/Droproom.app
+          node tests/e2e/mac-decks.mjs --exe $app --shots shots/decks
+          /tmp/press "Don't Allow" 3 || true
+          echo "--- nobody has allowed it yet"; node tests/e2e/mac-decks.mjs --exe $app --shots shots/allow --question 1
+          /tmp/press "?" 5; /tmp/press "Deny" 5 || true
       - name: Mac probe, without rekordbox and FLX4
         if: runner.os == 'macOS'
         run: |

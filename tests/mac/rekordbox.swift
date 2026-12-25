@@ -7,6 +7,7 @@
  *   {"deck":1,"help":"EQ/ISO (Low) knob","value":"-50"}               turns a control. Without "deck": the one in the middle
  *   {"deck":2,"title":"…","artist":"…","bpm":"128.00","length":200}   loads a track
  *   {"deck":2,"play":true,"at":12.5}                                   starts, stops or moves the record
+ *   {"deck":2,"tell":true}                                             prints where the record is, and the time of day
  *   {"window":"dock"}   and "back", "hide", "show"
  */
 import AppKit
@@ -134,6 +135,10 @@ func obey(_ line: String) {
         records[deck].at = c["at"] as? Double ?? r.at + (r.playing ? now() - r.since : 0)
         records[deck].since = now()
         records[deck].playing = play
+    }
+    if c["tell"] != nil {
+        let r = records[deck]
+        print("{\"position\":\(r.at + (r.playing ? now() - r.since : 0)),\"at\":\(Date().timeIntervalSince1970 * 1000)}")
     }
     switch c["window"] as? String {
     case "dock": window.miniaturize(nil)

@@ -36,7 +36,11 @@ writeFileSync(join(work, 'rekordbox.app/Contents/Info.plist'), `<?xml version="1
 `);
 execFileSync('swiftc', ['-O', join(root, 'tests/mac/rekordbox.swift'), '-o', fake], { stdio: ['ignore', 'ignore', 'inherit'] });
 const rekordbox = spawn(fake, [join(root, 'tests/bridge/rekordbox-mac-window.jsonl')], { stdio: ['pipe', 'pipe', 'inherit'] });
-await new Promise((done) => rekordbox.stdout.on('data', (d) => { for (const l of String(d).split('\n').filter(Boolean)) { if (l === 'ready') done(); else console.log(`     [rekordbox] ${l}`); } }));
+/** where the pretended record really is, and when */
+const told = [];
+await new Promise((done) => rekordbox.stdout.on('data', (d) => {
+  for (const l of String(d).split('\n').filter(Boolean)) { if (l === 'ready') done(); else if (l.startsWith('{"position"')) told.push(JSON.parse(l)); else console.log(`     [rekordbox] ${l}`); }
+}));
 const say = (command) => rekordbox.stdin.write(`${JSON.stringify(command)}\n`);
 
 // first the helper alone: may this terminal look at other windows at all?
@@ -89,9 +93,17 @@ try {
 
     say({ deck: 2, play: true, at: 20 });
     say({ help: 'CROSSFADER', value: '0.0000000' });
-    await wait(1500);
-    const run = await page.evaluate(async () => { const d = window.__droproom.brain.decks[1], a = d.position, t = performance.now(); await new Promise((r) => setTimeout(r, 2000)); return { rate: ((d.position - a) * 1000) / (performance.now() - t), playing: d.playing, elapsed: d.raw.elapsed }; }).catch((e) => String(e));
-    check('a running record', run.playing === true && Math.abs(run.rate - 1) < 0.03, JSON.stringify(run));
+    await wait(2500);
+    // rekordbox shows steps of 0.1 s, and the brain works out what is between them
+    const off = [];
+    for (let i = 0; i < 12; i++) {
+      say({ deck: 2, tell: true });
+      await wait(170);
+      const { position, at } = told.at(-1), known = await page.evaluate((then) => window.__droproom.brain.decks[1].motion.position((then - performance.timeOrigin) / 1000), at);
+      off.push((known - position) * 1000);
+    }
+    off.sort((a, b) => a - b);
+    check('a running record: the brain knows where it is', await brain('b.decks[1].playing') && off[0] > -60 && off.at(-1) < 60, `${off.map((v) => v.toFixed(0)).join(' ')} ms`);
     say({ deck: 2, help: 'EQ/ISO (Low) knob', value: '-50' });
     let t = await soon('b.decks[1].raw.low === -1', 1500);
     check('the bass knob', t.ok, t.took);
