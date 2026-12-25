@@ -72,7 +72,9 @@ try {
   // people who only use the app do not need the parts for developers
   const readme = readFileSync(join(root, 'README.md'), 'utf8'), short = readme.replace(/<!-- GitHub only -->[\s\S]*?<!-- \/GitHub only -->\n*/g, '');
   if (short === readme || /<!--|npm |docs\//.test(short)) throw new Error('README.md has changed: check what goes into the release');
-  const texts = { 'README.md': short, 'CREDITS.md': readFileSync(join(root, 'CREDITS.md'), 'utf8') };
+  // the licence ends in .txt here, so that a double click opens it
+  const linked = (text) => text.replaceAll('](LICENSE)', '](LICENSE.txt)');
+  const texts = { 'README.md': linked(short), 'CREDITS.md': linked(readFileSync(join(root, 'CREDITS.md'), 'utf8')), 'LICENSE.txt': readFileSync(join(root, 'LICENSE'), 'utf8') };
 
   const [made] = await packager({
     dir: stage, out: join(work, 'out'), name: 'Droproom', executableName: 'Droproom', platform: process.platform, arch, overwrite: true, prune: false, asar: true, quiet: true,
@@ -83,7 +85,9 @@ try {
     // without this text macOS gives the app silence instead of sound, and says nothing
     extendInfo: { NSAudioCaptureUsageDescription: 'Droproom listens to your music so that the crowd can react to it. Nothing is recorded or sent anywhere.' },
   });
-  for (const [name, text] of Object.entries(texts)) writeFileSync(join(made, name), text);
+  // Electron calls its own licence just LICENSE, as if it were the one of this app
+  renameSync(join(made, 'LICENSE'), join(made, 'LICENSE.electron.txt'));
+  for (const [name, words] of Object.entries(texts)) writeFileSync(join(made, name), words);
   const app = join(made, windows ? 'Droproom.exe' : 'Droproom.app');
   if (args.fuses !== '0') {
     await flipFuses(app, {

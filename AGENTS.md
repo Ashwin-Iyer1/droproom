@@ -33,7 +33,7 @@ npm run release                                the finished app in release/
 
 **Every asset needs a known source** and a licence that allows giving the app away. Write it into `CREDITS.md` and `docs/credits/`. No brand names or logos in the picture. Do not copy code from GPL projects.
 
-**Private data stays private.** Reports, recorded sets and pictures of rekordbox hold track names: they belong into the ignored folders (`tests/shots/`, `mac-report/`).
+**Private data stays private.** This repository is public: everybody can read what you push, at once and for good. Reports, recorded sets and pictures of rekordbox hold track names: they belong into the ignored folders (`tests/shots/`, `mac-report/`).
 
 ## Style
 

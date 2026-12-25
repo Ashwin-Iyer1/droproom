@@ -66,9 +66,9 @@ npm run release
 open release/Droproom/Droproom.app
 ```
 
-If the repository is private, `git clone` asks you to log in. The easiest way is the [GitHub CLI](https://cli.github.com): `gh auth login`, then `gh repo clone Ashwin-Iyer1/droproom`.
+Only to send your changes back you have to log in once, with the [GitHub CLI](https://cli.github.com): `gh auth login`.
 
-You can also skip all this and use the app that GitHub has built ([BUILDING.md](BUILDING.md#let-github-build-it)). macOS then refuses to open it the first time, because it was downloaded and is not signed by a registered developer: open *System Settings → Privacy & Security*, scroll down and click **Open Anyway**. An app you have built on the same Mac opens at once.
+You can also skip all this and [download the finished app](https://github.com/Ashwin-Iyer1/droproom/releases/latest). macOS then refuses to open it the first time, because it was downloaded and is not signed by a registered developer: open *System Settings → Privacy & Security*, scroll down and click **Open Anyway**. An app you have built on the same Mac opens at once.
 
 ### 2. The demo set
 

@@ -5,6 +5,7 @@
   "private": true,
   "type": "module",
   "description": "A first-person DJ booth with a live crowd that reacts to your DDJ-FLX4 and rekordbox.",
+  "license": "MIT",
   "main": "dist-electron/main.js",
   "scripts": {
     "dev": "vite --host 127.0.0.1",

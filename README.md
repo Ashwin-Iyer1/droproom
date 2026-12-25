@@ -9,7 +9,9 @@ You stand behind the decks. In front of you is a club with 1,200 people, lasers,
 |---|---|---|
 | Demo set, played by the DDJ-FLX4 or by itself | yes | yes |
 | Your own set in rekordbox | complete: the crowd follows your decks, mixer, sound and the phrases of your tracks | first version: the crowd follows the sound |
-| Where to get it | `npm run release`, see [docs/BUILDING.md](docs/BUILDING.md) | the same command on a Mac, see [docs/MAC.md](docs/MAC.md) |
+| Where to get it | **[Download](https://github.com/Ashwin-Iyer1/droproom/releases/latest)** | **[Download](https://github.com/Ashwin-Iyer1/droproom/releases/latest)**, for Apple chips (M1 or newer) |
+
+Unpack the zip and open Droproom. It is free and not signed, so your computer warns you the first time. On Windows click **More info**, then **Run anyway**. On a Mac close the warning, then open System Settings → Privacy & Security and click **Open Anyway**.
 
 <!-- /GitHub only -->
 ## Start
@@ -76,7 +78,7 @@ The colors follow the music: every drop brings new ones. If you want one look fo
 | You see | Do this |
 |---|---|
 | The rekordbox lamp is orange | The text next to it says what is missing: PERFORMANCE mode, the Mixer panel, or a minimised window |
-| Windows says "Windows protected your PC" | The app is not signed. Click **More info**, then **Run anyway** |
+| Windows says "Windows protected your PC" | The app is not signed. Click **More info**, then **Run anyway**. If there is no such button, *Smart App Control* is turned on: it blocks every app that is not signed |
 | The sound lamp stays dark while you play | Turn on **PC MASTER OUT** in rekordbox. On a Mac: System Settings → Privacy & Security → **Screen & System Audio Recording** → allow Droproom, then open it again |
 | Lights hit a little late or early | Play one track alone for half a minute: Droproom measures how late your PC plays the sound, corrects it and remembers it. For the rest there is Settings → **Light timing** |
 | The crowd is too loud or too quiet | Settings → **Crowd volume** |
@@ -122,11 +124,9 @@ npm run release      # the finished app in release/Droproom
 | [CREDITS.md](CREDITS.md) | where people, dances, sounds and the typeface come from, with their licences |
 | [AGENTS.md](AGENTS.md) | rules for working on it, for people and coding agents |
 
-No licence has been chosen for the source code yet, so all rights are reserved. The parts made by others keep their own licences.
-
 <!-- /GitHub only -->
 ## About
 
-Where people, dances, sounds and the typeface come from: [CREDITS.md](CREDITS.md).
+Droproom is free under the [MIT License](LICENSE): use it, change it, pass it on. The people, six of the dances, the crowd's voices and the typeface were made by others and keep their own licences: [CREDITS.md](CREDITS.md).
 
 Works with rekordbox and the DDJ-FLX4. Droproom is an unofficial fan project, not affiliated with, endorsed or sponsored by AlphaTheta Corporation or Pioneer Corporation. rekordbox, Pioneer DJ and DDJ-FLX4 are trademarks of their owners.

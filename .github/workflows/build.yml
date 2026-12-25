@@ -1,6 +1,6 @@
 name: Build
 
-# Only by hand: Actions → Build → Run workflow. In a private repository every run uses a part of the free monthly allowance, a Mac about six times as much as Windows.
+# Only by hand: Actions → Build → Run workflow. Free in a public repository. In a private one every run uses a part of the monthly allowance, a Mac about six times as much as Windows.
 on:
   workflow_dispatch:
     inputs:
@@ -59,6 +59,24 @@ jobs:
           swiftc -O tools/mac/probe.swift -o /tmp/probe
           /tmp/probe window --app Finder --watch 2 > /tmp/finder.txt || true
           grep '^#' /tmp/finder.txt || true
+      - name: What happens to somebody who downloads the zip?
+        if: runner.os == 'macOS'
+        run: |
+          here=~/Downloads/droproom; app=$here/Droproom/Droproom.app
+          mkdir -p $here; ditto -x -k release/*.zip $here
+          # the mark that a browser puts on every download
+          xattr -r -w com.apple.quarantine "0081;$(printf %x $(date +%s));Safari;$(uuidgen)" $here
+          sudo spctl --global-enable || true; spctl --status || true
+          spctl --assess --type execute -vv $app || true
+          open $app || true
+          sleep 8; screencapture -x shots/downloaded-warning.png
+          words=$(osascript -e 'tell application "System Events" to tell process "CoreServicesUIAgent" to get {value of static texts, name of buttons} of window 1' 2>&1 || true)
+          echo "macOS says: $words"
+          # after the usual warning the settings offer Open Anyway. "Damaged" would be a dead end
+          if echo "$words" | grep -qi damaged; then exit 1; fi
+          /tmp/press "Done" 5 || true
+          echo "--- allowed"; xattr -r -d com.apple.quarantine $here
+          node tests/e2e/start.mjs --exe $app --shots shots/downloaded
 
       - uses: actions/upload-artifact@v7
         if: always()

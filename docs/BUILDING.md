@@ -90,7 +90,7 @@ gh run watch
 gh run download --name droproom-macOS
 ```
 
-The run does the type check, the unit tests, a start test with pictures, and uploads the finished zip for 14 days. On the Mac it also answers macOS's question about the sound, first with no and then with yes, and checks that the crowd hears a beat from another program (`.github/press.swift` presses the button). It only runs when you ask for it: in a private repository GitHub counts the minutes against a free monthly allowance ([prices](https://docs.github.com/en/billing/reference/actions-runner-pricing)), and a Mac costs about six times as much as Windows. For public repositories it is free.
+The run does the type check, the unit tests, a start test with pictures, and uploads the finished zip for 14 days. On the Mac it also answers macOS's question about the sound, first with no and then with yes, and checks that the crowd hears a beat from another program (`.github/press.swift` presses the button), and it unpacks the zip like a download, to see the warning that visitors get. It only runs when you ask for it. For a public repository like this one it is free. In a private copy GitHub counts the minutes against a free monthly allowance ([prices](https://docs.github.com/en/billing/reference/actions-runner-pricing)), and a Mac costs about six times as much as Windows.
 
 ## Where things are
 

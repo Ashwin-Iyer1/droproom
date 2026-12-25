@@ -1,6 +1,6 @@
 # Credits
 
-Everything not listed here was made for Droproom: the club, the booth and its controller model, all light, laser, smoke and LED wall effects, the two demo tracks, all dances except six, and the program.
+Everything not listed here was made for Droproom and is under the [MIT License](LICENSE): the club, the booth and its controller model, all light, laser, smoke and LED wall effects, the two demo tracks, all dances except six, and the program.
 
 ## People
 
@@ -84,7 +84,7 @@ Digitized archival sound effects from the USC Cinema / Sunset Editorial Collecti
 
 - [Archivo](https://github.com/Omnibus-Type/Archivo) by Omnibus-Type, SIL Open Font License 1.1 (below)
 - [three.js](https://threejs.org), MIT licence (below)
-- [Electron](https://www.electronjs.org), MIT licence. Its licence and those of Chromium are next to the program: `LICENSE` and `LICENSES.chromium.html`
+- [Electron](https://www.electronjs.org), MIT licence. Its licence and those of Chromium are next to the program: `LICENSE.electron.txt` and `LICENSES.chromium.html`
 - [.NET](https://dotnet.microsoft.com) runtime, MIT licence, only in the Windows version. Its licence and notices are in `resources/bridge`
 
 ## Licence texts

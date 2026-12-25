@@ -12,11 +12,11 @@ How to give Droproom to other people as a fun app for DJs. Prices and rules were
 | Windows and Mac | yes | yes | yes | Windows | Mac |
 | Fits Droproom | **yes** | as a second place, if the repository is public | later, if many people want it | possible, extra packaging work | no: the sandbox forbids looking into rekordbox |
 
-## Before the first public version: your decisions
+## Before the store page: your decisions
 
 1. **The name.** "Droproom" is already used by others: [Drop Room](https://droproom.hu), a DJ studio in Budapest (the closest, because it is about DJs too), an iPhone app for sharing files, and a small record label. No registered trademark turned up in a web search, but the official databases were not checked: [USPTO](https://tmsearch.uspto.gov), [EUIPO](https://www.tmdn.org/tmview/). For a free hobby project this is a small risk, for a business it is not. If you change the name, search for `Droproom` and `droproom` in the whole repository. The bundle id, the names in `package.json` and `tools/release.mjs`, the sign in the club (`src/venue/`), the LED walls (`src/ledwall/`), the crowd's signs and the icon carry it.
 2. **Free or paid.** Free is recommended: no taxes, no support duties, and no question about earning money next to somebody else's trademark. itch.io lets people pay what they want if you like.
-3. **The licence of the source code.** There is none yet, which means *all rights reserved*: others may read it on a public GitHub, but not use it. If you want others to build on it, add a `LICENSE` file (MIT is the usual simple choice). The assets keep their own licences, see [CREDITS.md](../CREDITS.md). For a public app this does not matter.
+3. **The licence of the source code.** Decided: [MIT](../LICENSE). Everybody may use, change and pass on the code, also in paid products, as long as the licence text stays with it. The parts made by others keep their own licences, see [CREDITS.md](../CREDITS.md).
 4. **Signing.** Without a signature Windows shows *Windows protected your PC* at the first start: *More info → Run anyway*. PCs with Smart App Control refuse unsigned apps completely. [Azure Artifact Signing](https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart) costs about $10 a month for people in the USA. For the Mac see [MAC.md](MAC.md#signing). Many small itch.io games are unsigned: explain it on the page (text below) and decide later.
 
 ## itch.io, step by step
@@ -99,11 +99,23 @@ The folder is about 45 MB, far below itch.io's limits ([500 MB, 1,000 files](htt
 
 ## GitHub Releases
 
-Only useful when the repository is public, because downloads of a private repository are private too:
+The finished apps are at [Releases](https://github.com/Ashwin-Iyer1/droproom/releases/latest), and the README links to them. For the next version, with the number of your version instead of 1.0.1:
 
-```
-gh release create v1.0.0 release/Droproom-1.0.0-windows.zip --title "Droproom 1.0.0" --notes "First version"
-```
+1. Change the version in `package.json` and `package-lock.json` (`npm version 1.0.1 --no-git-tag-version`), commit and push.
+2. Let GitHub build the Mac version from that commit and fetch it:
+
+   ```
+   gh workflow run build.yml -f system=mac
+   gh run watch
+   gh run download --name droproom-macOS --dir release
+   ```
+
+3. Build the Windows version from the same commit: `npm run release -- --zip 1`. Go through the checklist below.
+4. Write `notes.md` for the people who download it: what is new, the warning about flashing lights, how to get past the warning at the first start. Then:
+
+   ```
+   gh release create v1.0.1 release/Droproom-1.0.1-windows.zip release/Droproom-1.0.1-mac-arm64.zip --title "Droproom 1.0.1" --notes-file notes.md
+   ```
 
 ## Checklist for every public version
 
