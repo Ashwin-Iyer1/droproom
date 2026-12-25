@@ -16,7 +16,6 @@ import { spawn } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { hasDotnet } from './build-bridge.mjs';
 
 const windows = process.platform === 'win32', mac = process.platform === 'darwin';
 if (!windows && !mac) throw new Error('Packages are made for Windows and macOS. Here you can run the app with: npm run build && npm start');
@@ -45,9 +44,7 @@ const run = (label, command, commandArgs, more = {}) => new Promise((done, fail)
 /** The helper that reads rekordbox. An app without it is only half of Droproom, so leaving it out has to be on purpose */
 function buildHelper() {
   if (args.helper === '0') { console.log('without the input helper: this app cannot see the decks'); return; }
-  if (!hasDotnet()) throw new Error('The .NET SDK is missing, it builds the input helper: https://dotnet.microsoft.com/download' + (mac ? '\nWithout it: npm run release -- --helper 0' : ''));
-  const code = `import(${JSON.stringify(import.meta.resolve('./build-bridge.mjs'))}).then((m) => m.buildHelper(${JSON.stringify(bridge)}, ${JSON.stringify({ arch, alone: true })}))`;
-  return run('input helper', process.execPath, ['--input-type=module', '-e', code]);
+  return run('input helper', process.execPath, ['tools/build-bridge.mjs', '--out', bridge, '--release', '1', '--arch', arch]);
 }
 
 /** without a certificate ("-") the app runs on this Mac, and on others after they have allowed it once */

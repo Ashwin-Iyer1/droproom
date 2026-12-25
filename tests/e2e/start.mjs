@@ -63,7 +63,10 @@ try {
   check('the entrance is ready', true, `${Math.round(await page.evaluate(() => performance.now() / 1000))} s after the start`);
   await page.waitForTimeout(3000);
   console.log(`     ${await lamps()}`);
-  check('the page knows its system', (await page.evaluate(() => `${window.droproom.platform} ${window.droproom.helper}`)) === `${process.platform} ${process.platform === 'win32'}`);
+  // a Mac app can be built without the helper, then it lives from the sound alone
+  const helper = process.platform === 'win32' || existsSync(exe ? join(exe, 'Contents/Resources/bridge/DroproomBridge') : resolve(import.meta.dirname, '../../dist-bridge/DroproomBridge'));
+  check('the page knows its system', (await page.evaluate(() => `${window.droproom.platform} ${window.droproom.helper}`)) === `${process.platform} ${helper}`, helper ? 'with helper' : 'without helper');
+  if (helper) check('the helper answers', await page.waitForFunction(() => !/Checking|helper/.test(document.querySelector('.check p').textContent), null, { timeout: 15000 }).then(() => true, () => false), (await lamps()).split(' | ')[0]);
   if (shots) await page.screenshot({ path: `${shots}-entrance.png` });
 
   await page.getByRole('button', { name: 'Play the demo set' }).click();

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * The app without its input helper, as on a Mac or in a browser: it hears the computer and talks to the FLX4 by itself.
- * Sound and controller are pretended: nothing of this computer is captured, and no MIDI port is opened.
- *   node tests/e2e/standalone.mjs --part mac|browser [--shots tests/shots/standalone]     exit code 1 when a check fails
- * The two parts do not depend on each other: run them at the same time to finish sooner.
+ * The app that hears the computer and talks to the FLX4 by itself: on a Mac without and with the helper that sees the decks, and in a browser.
+ * Sound, controller and helper are pretended: nothing of this computer is captured, and no MIDI port is opened.
+ *   node tests/e2e/standalone.mjs --part mac|helper|browser [--shots tests/shots/standalone]     exit code 1 when a check fails
+ * The parts do not depend on each other: run them at the same time to finish sooner.
  */
 import { createServer } from 'vite';
 import { mkdirSync, rmSync } from 'node:fs';
@@ -23,9 +23,9 @@ let failed = 0;
 const check = (name, ok, extra = '') => { if (!ok) failed++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${extra !== '' ? `  (${extra})` : ''}`); };
 
 /** runs in the page before the app: a computer that plays the demo track, and a controller */
-function pretend({ desktop }) {
-  const fake = (window.__fake = { sound: 'plays', midi: 'there', wish: null, sent: [], stream: null });
-  if (desktop) window.droproom = { platform: 'darwin', helper: false, bridgeUrl: async () => null, rekordboxWindow: async () => null, restartBridge() {}, rekordboxWindowAt() {}, toggleFullscreen() {}, setShowRunning() {} };
+function pretend({ desktop, helper }) {
+  const fake = (window.__fake = { sound: 'plays', midi: 'there', wish: null, sent: [], stream: null, questions: 0 });
+  if (desktop) window.droproom = { platform: 'darwin', helper: helper !== null, bridgeUrl: async () => helper, rekordboxWindow: async () => null, restartBridge() {}, rekordboxWindowAt() {}, askToSee() { fake.questions++; }, toggleFullscreen() {}, setShowRunning() {} };
   navigator.mediaDevices.getDisplayMedia = async (wish) => {
     fake.wish = wish;
     if (fake.sound === 'denied') throw new DOMException('Permission denied', 'NotAllowedError');
@@ -61,11 +61,12 @@ function pretend({ desktop }) {
 
 try {
   const errors = [];
-  const open = async (desktop) => {
+  const open = async (desktop, helper = null, prepare = async () => {}) => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 } }), page = await context.newPage();
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
     page.on('pageerror', (e) => errors.push(String(e.stack ?? e).slice(0, 500)));
-    await page.addInitScript(pretend, { desktop });
+    await prepare(page);
+    await page.addInitScript(pretend, { desktop, helper });
     await page.goto(url);
     await page.waitForFunction(() => document.querySelector('.loading')?.classList.contains('gone') && [...document.querySelectorAll('.door button')].every((b) => !b.disabled), null, { timeout: 60000 });
     await page.waitForTimeout(500);
@@ -79,8 +80,8 @@ try {
     leave: async () => { await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Back to the entrance' }).click(); await page.waitForTimeout(700); },
   });
 
-  if (part !== 'browser') {
-  // ── the desktop app on a Mac ──
+  if (part === 'mac' || part === 'all') {
+  // ── the desktop app on a Mac without a helper ──
   const mac = await open(true), { lamps, brain, notice, doors, demo, leave } = tools(mac);
   const l = await lamps();
   check('entrance: the FLX4 is there without asking, the sound waits for the doors', l[2] === 'ok: Connected.' && /starts to listen/.test(l[1]) && /sound alone/.test(l[0]), l.join(' | '));
@@ -158,7 +159,82 @@ try {
   check('an answer after the DJ has left is not used', await mac.evaluate(() => window.__fake.stream.getTracks().every((t) => t.readyState === 'ended')));
   }
 
-  if (part !== 'mac') {
+  if (part === 'helper' || part === 'all') {
+  // ── the desktop app on a Mac, with the helper that sees the decks ──
+  const helper = { send: () => {}, end: () => {}, sources: 0 };
+  const status = (rekordbox) => ({
+    type: 'status', time: 0, rekordbox: { running: true, version: '7.3.0', pid: 1, readable: true, mixerVisible: true, pcMasterOut: false, layout: '2Deck Horizontal', mode: 'PERFORMANCE', problem: null, allowed: true, ...rekordbox },
+    audio: { source: 'off', state: 'off', device: null, sampleRate: 48000, peak: 0, error: null, lineInputs: [] }, midi: { present: false, open: false, busy: false, device: null }, library: { state: 'ready', tracks: 1, withPhrases: 1 },
+  });
+  let current = status({ running: false, readable: false, mode: null, mixerVisible: null, pcMasterOut: null });
+  const setStatus = async (s) => { current = status(s); helper.send(current); await mac.waitForTimeout(350); };
+  const mac = await open(true, 'ws://127.0.0.1:59998/?token=t', (page) => page.routeWebSocket('ws://127.0.0.1:59998/**', (ws) => {
+    helper.send = (m) => ws.send(JSON.stringify(m));
+    helper.end = () => ws.close();
+    ws.onMessage((text) => {
+      const m = JSON.parse(text);
+      if (m.type === 'ping') ws.send(JSON.stringify({ type: 'pong', id: m.id, time: performance.now() }));
+      if (m.type === 'audioSource') helper.sources++;
+    });
+    helper.send(current);
+  }));
+  const { lamps, brain, notice, doors, leave } = tools(mac), allow = mac.getByRole('button', { name: 'Allow it in System Settings' });
+  const window = (decks, mixer) => helper.send({ type: 'rb', time: performance.now(), decks: [{}, {}].map((d, i) => ({ ...d, ...decks[i] })), ...(mixer ? { mixer } : {}) });
+  const deck = (title, more) => ({ loaded: true, title, artist: 'x', bpm: 126, trackBpm: 126, elapsed: 10, remaining: 100, hi: 0, mid: 0, low: 0, fader: 1, cfx: 0, ...more });
+  check('Mac: rekordbox is not running, and that is fine', (await lamps())[0].startsWith('off: Not running') && !(await allow.isVisible()), (await lamps()).join(' | '));
+  await setStatus({ allowed: false, readable: false, mode: null, mixerVisible: null });
+  check('Mac: without permission the entrance asks for it', (await lamps())[0].startsWith('warn: Let Droproom see') && await allow.isVisible(), (await lamps())[0]);
+  if (shots) await mac.screenshot({ path: `${shots}-allow.png` });
+  await allow.click();
+  check('Mac: the button opens the question of macOS', await mac.evaluate(() => window.__fake.questions) === 1);
+  await doors.click();
+  await mac.waitForFunction(() => window.__droproom.brain.state.level > 0.05, null, { timeout: 15000 }).catch(() => {});
+  await mac.waitForTimeout(1800);
+  check('Mac: the show starts without the permission, from the sound alone', await brain('!b.decksKnown && !b.feedBroken && s.level > 0.05') && await notice() === '', await notice());
+  // allowed during the show
+  await setStatus({});
+  window([deck('A'), deck('B', { fader: 0 })], { crossfader: -0.2 });
+  await mac.waitForTimeout(400);
+  check('Mac: allowed in the middle of the show, the decks are followed at once', await brain('b.decksKnown && !b.feedBroken && b.decks[0].raw.title === "A" && Math.abs(b.mixer.crossfader + 0.2) < 1e-6'));
+  check('Mac: the sound still comes from the computer', helper.sources === 0 && await brain('s.level > 0.05'));
+  await mac.waitForTimeout(1800);
+  check('Mac: nothing to complain about, also without PC MASTER OUT', await notice() === '', await notice());
+  // the bass goes down on the FLX4, while the window still shows older values
+  const bass = [];
+  for (let i = 0; i <= 20; i++) {
+    const v = Math.round(8191 * (1 - i / 20));
+    await mac.evaluate(([hi, lo]) => { window.__fake.midiIn(0xb0, 0x0f, hi); window.__fake.midiIn(0xb0, 0x2f, lo); }, [v >> 7, v & 127]);
+    window([{ low: Math.min(0, -(i - 3) / 20), elapsed: 10 + i / 10 }, {}]);
+    await mac.waitForTimeout(12);
+    bass.push(await brain('b.decks[0].raw.low'));
+  }
+  check('Mac: a turning knob never jumps back', bass.every((v, i) => i === 0 || v <= bass[i - 1] + 1e-6) && bass.at(-1) < -0.99, bass.map((v) => v.toFixed(2)).join(' '));
+  check('Mac: the time of the track is not held back', await brain('b.decks[0].raw.elapsed === 12'));
+  await mac.waitForTimeout(400);
+  check('Mac: afterwards the window has the last word', await brain('Math.abs(b.decks[0].raw.low + 0.85) < 1e-6'), await brain('b.decks[0].raw.low'));
+  // the FX panel is closed: only the button tells
+  await mac.evaluate(() => { window.__fake.midiIn(0x94, 0x47, 0x7f); window.__fake.midiIn(0x94, 0x47, 0x00); });
+  check('Mac: the FX button counts while the FX panel is closed', await brain('b.mixer.fxOn === true'));
+  window([{}, {}], { fxOn: false });
+  await mac.waitForTimeout(100);
+  await mac.evaluate(() => { window.__fake.midiIn(0x94, 0x47, 0x7f); });
+  check('Mac: once the panel is open, it knows better', await brain('b.mixer.fxOn === false'));
+  if (shots) await mac.screenshot({ path: `${shots}-decks.png` });
+  await setStatus({ mode: 'EXPORT' });
+  await mac.waitForTimeout(1800);
+  check('Mac: EXPORT mode is explained', (await notice()).includes('PERFORMANCE'), await notice());
+  await setStatus({});
+  helper.end();
+  await mac.waitForFunction(() => window.__droproom.brain.decksKnown === false, null, { timeout: 3000 }).catch(() => {});
+  check('Mac: when the helper stops, the sound carries the show', await brain('!b.decksKnown && !b.feedBroken && s.level > 0.05'));
+  await leave();
+  await mac.waitForFunction(() => document.querySelector('.check').dataset.state === 'ok', null, { timeout: 8000 }).catch(() => {});
+  check('Mac: and it comes back by itself', (await lamps())[0].startsWith('ok: Connected.'), (await lamps())[0]);
+  await mac.keyboard.press('Escape');
+  check('Mac: beside rekordbox nothing was sent to the controller', await mac.evaluate(() => window.__fake.sent.length) === 0);
+  }
+
+  if (part === 'browser' || part === 'all') {
   // ── a normal browser ──
   const web = await open(false), w = tools(web), l = await w.lamps();
   check('browser: MIDI is not asked for before a click', /asks for permission/.test(l[2]) && await web.evaluate(() => window.__fake.access === undefined), l.join(' | '));

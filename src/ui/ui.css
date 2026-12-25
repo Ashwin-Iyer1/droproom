@@ -31,6 +31,7 @@
 .check[data-state='warn'] .lamp { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
 .check b { font-weight: 620; }
 .check p { margin: 1px 0 0; color: var(--dim); }
+.check .btn { margin-top: 9px; padding: 7px 14px; }
 .name { display: grid; grid-template-columns: 1fr 1.1fr; gap: 14px; align-items: center; color: var(--dim); }
 .name input { width: 100%; background: rgb(245 242 234 / 0.05); border: 1px solid var(--line); border-radius: 9px; padding: 10px 14px; color: var(--ink); font-weight: 640; text-transform: uppercase; }
 .name input::placeholder { color: var(--faint); }

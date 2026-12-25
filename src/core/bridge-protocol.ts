@@ -1,9 +1,9 @@
 /**
- * BRIDGE PROTOCOL v1: DroproomBridge.exe (C#) <-> the app, over ws://127.0.0.1:<port>/?token=<token>
+ * BRIDGE PROTOCOL v1: DroproomBridge (C#) <-> the app, over ws://127.0.0.1:<port>/?token=<token>
  *
  * Start-up: the bridge prints exactly one JSON line on stdout:  {"ready":true,"version":1,"port":53211,"token":"<random>"}
  * Text frames are JSON (UTF-8). Binary frames are audio (see AUDIO FRAME). All times are bridge milliseconds from
- * QueryPerformanceCounter (double). The app maps them to its own clock with ping/pong.
+ * the computer's steady clock (double). The app maps them to its own clock with ping/pong.
  *
  * AUDIO FRAME (little endian), about every 10 ms:
  *   0  u8   kind = 1
@@ -46,6 +46,8 @@ export interface StatusMsg {
     mode: string | null;
     /** what the user should do, plain English, or null */
     problem: string | null;
+    /** Mac only: may the helper look at other windows? The user decides that in System Settings, Privacy & Security, Accessibility */
+    allowed?: boolean;
   };
   audio: {
     source: AudioSourceKind;
@@ -145,7 +147,7 @@ export interface MidiMsg { type: 'midi'; time: number; data: number[] }
 export interface PongMsg { type: 'pong'; id: number; time: number }
 export interface LogMsg { type: 'log'; level: 'info' | 'warn' | 'error'; msg: string }
 
-/** Screen rectangle of the rekordbox main window in physical pixels, for the booth laptop */
+/** Screen rectangle of the rekordbox main window, for the booth laptop. Physical pixels on Windows, points on a Mac */
 export interface WindowMsg { type: 'window'; hwnd: number; x: number; y: number; w: number; h: number; minimized: boolean }
 
 export type BridgeToApp = HelloMsg | StatusMsg | RbMsg | TrackMsg | MidiMsg | PongMsg | LogMsg | WindowMsg;

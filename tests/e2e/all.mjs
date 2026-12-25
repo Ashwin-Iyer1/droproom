@@ -3,7 +3,7 @@
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 
-const parts = [['app', 'show'], ['app', 'settings'], ['bridge', 'flx4'], ['bridge', 'rekordbox'], ['standalone', 'mac'], ['standalone', 'browser']];
+const parts = [['app', 'show'], ['app', 'settings'], ['bridge', 'flx4'], ['bridge', 'rekordbox'], ['standalone', 'mac'], ['standalone', 'helper'], ['standalone', 'browser']];
 const atOnce = process.argv.includes('--at-once') ? Number(process.argv[process.argv.indexOf('--at-once') + 1]) : 3;
 let failed = 0;
 const run = ([file, part]) => new Promise((done) => {

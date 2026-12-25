@@ -3,7 +3,7 @@ import { createAudioEngine } from './audio/index';
 import { ShowBrain } from './brain/brain';
 import { Lasting, rekordboxAdvice, soundAdvice } from './app/advice';
 import { CameraRig } from './app/camera-rig';
-import { desktop, findBridge, hasHelper, openLaptopVideo } from './app/desktop';
+import { desktop, findBridge, hasHelper, listensItself, openLaptopVideo } from './app/desktop';
 import { gradientOf, loadSettings, saveSettings, type Settings } from './app/settings';
 import type { CrowdAudio, CrowdAudioFactory } from './core/crowd-audio-types';
 import type { StatusMsg } from './core/bridge-protocol';
@@ -16,6 +16,7 @@ import { createQuality, QUALITY_PRESETS } from './core/show-state';
 import { BridgeClient } from './input/bridge-client';
 import { BuiltInDecks } from './input/built-in-decks';
 import { Flx4Decoder, type Flx4Control } from './input/flx4';
+import { KnobMerge, type WindowValues } from './input/knob-merge';
 import { SystemSound } from './input/system-sound';
 import { WebMidi } from './input/web-midi';
 import { Ui } from './ui/ui';
@@ -58,26 +59,36 @@ function onMidi(data: readonly number[]): void {
   if (mode === 'demo') decks.control(c, performance.now() / 1000);
   else if (midi) mirror(c);
 }
-/** beside rekordbox: the controller in the booth moves like the real one */
+const knobs = new KnobMerge();
+/** rekordbox only shows whether its effect is on while the FX panel is open. Otherwise the button of the FLX4 has to tell */
+let effectSeen = false;
+/** beside rekordbox: every movement counts at once, before the window of rekordbox shows it */
 function mirror(c: Flx4Control): void {
-  if (c.kind === 'deck') brain.decks[c.deck].apply(c.delta, performance.now() / 1000);
+  const now = performance.now() / 1000;
+  knobs.controller(c, now);
+  if (c.kind === 'deck') brain.decks[c.deck].apply(c.delta, now);
+  if (c.kind === 'fx' && c.down && !effectSeen) brain.mixer.fxOn = !brain.mixer.fxOn;
   if (c.kind !== 'mixer') return;
   if (c.crossfader !== undefined) brain.mixer.crossfader = c.crossfader;
   if (c.fxDepth !== undefined) brain.mixer.fxDepth = c.fxDepth;
 }
-/** no helper (Mac, browser): the page listens to the computer and to the FLX4 by itself. It cannot see the decks, so the sound alone runs the show */
-const ears = hasHelper ? null : new SystemSound((pcm, rate, at) => { if (mode === 'live') audio.push(pcm, rate, at); });
-const midi = hasHelper ? null : new WebMidi(onMidi);
+/** what the window of rekordbox shows */
+function follow({ decks: [one, two], mixer }: WindowValues, at: number): void {
+  brain.decks[0].apply(one, at);
+  brain.decks[1].apply(two, at);
+  if (mixer?.crossfader !== undefined) brain.mixer.crossfader = mixer.crossfader;
+  if (mixer?.fxDepth !== undefined) brain.mixer.fxDepth = mixer.fxDepth;
+  if (mixer?.fxOn !== undefined) { brain.mixer.fxOn = mixer.fxOn; effectSeen = true; }
+}
+/** Mac and browser: the page listens to the computer and to the FLX4 by itself. When nobody can see the decks, the sound alone runs the show */
+const ears = listensItself ? new SystemSound((pcm, rate, at) => { if (mode === 'live') audio.push(pcm, rate, at); }) : null;
+const midi = listensItself ? new WebMidi(onMidi) : null;
 
 const bridge = new BridgeClient(findBridge, {
   onAudio: (pcm, rate, at) => { if (mode !== 'demo') audio.push(pcm, rate, at); },
   onRb: (msg, at) => {
     if (mode === 'demo') return;
-    brain.decks[0].apply(msg.decks[0], at);
-    brain.decks[1].apply(msg.decks[1], at);
-    if (msg.mixer?.crossfader !== undefined) brain.mixer.crossfader = msg.mixer.crossfader;
-    if (msg.mixer?.fxDepth !== undefined) brain.mixer.fxDepth = msg.mixer.fxDepth;
-    if (msg.mixer?.fxOn !== undefined) brain.mixer.fxOn = msg.mixer.fxOn;
+    follow(midi ? knobs.window(msg, performance.now() / 1000) : msg, at);
     rekordboxHeard = true;
     followRekordbox();
   },
@@ -87,30 +98,29 @@ const bridge = new BridgeClient(findBridge, {
   onWindow: (w) => desktop?.rekordboxWindowAt({ hwnd: w.hwnd, x: w.x, y: w.y, width: w.w, height: w.h, minimized: w.minimized }),
   onConnection: (connected) => {
     if (connected) applyAudioSource();
-    else { status = null; rekordboxHeard = false; if (mode !== 'demo') brain.forgetDecks(); }
+    else { status = null; rekordboxHeard = effectSeen = false; if (mode !== 'demo') brain.forgetDecks(); }
     followRekordbox();
   },
   onHang: () => desktop?.restartBridge(),
 });
 
 function applyAudioSource(): void {
-  if (settings.audioSource === 'linein' && !settings.lineInput) return;
+  if (ears || (settings.audioSource === 'linein' && !settings.lineInput)) return;
   bridge.send({ type: 'audioSource', source: settings.audioSource, deviceId: settings.lineInput || undefined });
 }
 /** what the show can rely on at this moment: the decks, the sound, or both */
 function followRekordbox(): void {
   if (mode === 'demo') { brain.decksKnown = true; brain.feedBroken = false; return; }
-  if (ears) { brain.decksKnown = false; brain.feedBroken = ears.state !== 'ok'; return; }
   const rb = status?.rekordbox, source = settings.audioSource;
   brain.decksKnown = rekordboxHeard && (rb?.readable ?? false) && rb?.mixerVisible !== false && brain.decks.every((d) => d.faderKnown);
-  brain.feedBroken = !status || source === 'off' || status.audio.state === 'error' || (source === 'rekordbox' && rb?.pcMasterOut === false);
+  brain.feedBroken = ears ? ears.state !== 'ok' : !status || source === 'off' || status.audio.state === 'error' || (source === 'rekordbox' && rb?.pcMasterOut === false);
   followDelay();
 }
 
 /** the PC plays the sound later than the controller does. What was measured last time is the best first guess for tonight */
 let delayOf: 'delayPc' | 'delayController' | null = null;
 function followDelay(): void {
-  const next = settings.audioSource === 'linein' || status?.rekordbox.pcMasterOut === false ? 'delayController' : 'delayPc';
+  const next = !ears && (settings.audioSource === 'linein' || status?.rekordbox.pcMasterOut === false) ? 'delayController' : 'delayPc';
   if (next !== delayOf) { delayOf = next; brain.soundDelay.start(settings[next] / 1000); return; }
   const found = Math.round(brain.soundDelay.seconds * 1000);
   if (brain.soundDelay.measured && Math.abs(found - settings[next]) > 3) { settings[next] = found; saveSettings(settings); }
@@ -206,7 +216,7 @@ async function enter(next: 'live' | 'demo', atBeat = 0): Promise<void> {
 }
 function leave(): void {
   // rekordbox sends everything again, the demo decks are gone
-  if (mode === 'demo') { brain.forgetDecks(); rekordboxHeard = false; }
+  if (mode === 'demo') { brain.forgetDecks(); rekordboxHeard = effectSeen = false; knobs.forget(); }
   mode = 'door';
   decks.stop();
   ears?.stop();
@@ -225,6 +235,7 @@ const ui = new Ui(document.querySelector<HTMLElement>('#ui')!, settings, {
   change,
   fullscreen: () => { if (desktop) desktop.toggleFullscreen(); else if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen(); },
   recentre: () => camera.recentre(),
+  askToSee: () => desktop?.askToSee(),
 });
 
 const VIEWS: Record<string, CameraPresetName> = { Digit1: 'pov', Digit2: 'crowd', Digit3: 'drone', Digit4: 'side', Digit5: 'balcony' };
@@ -269,6 +280,8 @@ function frame(at: number): void {
   const dt = Math.min(0.1, Math.max(0.0005, (at - last) / 1000));
   last = at;
   decks.update(now / 1000, dt);
+  const late = mode === 'demo' ? null : knobs.due(now / 1000);
+  if (late) follow(late, now / 1000);
   const events = brain.update(now / 1000, dt);
   const show = brain.state;
   for (const e of events) { camera.onEvent(e); if (mode !== 'door') { crowd?.onEvent(e, show); ui.onEvent(e, show); } }
@@ -288,7 +301,12 @@ function frame(at: number): void {
 const trouble = new Lasting(1.5);
 /** the one thing that stops the show from working, in words the user can act on */
 function problem(): string {
-  if (ears) return ears.state === 'denied' ? soundAdvice(desktop?.platform) : ears.state === 'asking' ? 'Allow Droproom to hear your music, then the crowd wakes up.' : '';
+  if (ears) {
+    if (ears.state === 'denied') return soundAdvice(desktop?.platform);
+    if (ears.state === 'asking') return 'Allow Droproom to hear your music, then the crowd wakes up.';
+    // The sound alone is enough for a show, with any DJ program. But when the decks could be seen, say what is in the way
+    return status?.rekordbox.running && status.rekordbox.allowed ? rekordboxAdvice(status.rekordbox, 'off') : '';
+  }
   if (!bridge.connected) return 'The input helper stopped. It restarts by itself in a moment.';
   if (!status) return 'Waiting for the input helper.';
   const advice = rekordboxAdvice(status.rekordbox, settings.audioSource);
@@ -304,7 +322,7 @@ async function main(): Promise<void> {
   camera.auto = settings.autoCamera;
   if (hasHelper) bridge.start();
   // the desktop app may use MIDI without asking. In a browser the question comes with the demo set
-  else if (desktop) void midi?.start();
+  if (desktop) void midi?.start();
   await stage.load(await loadFactories());
   brain.update(performance.now() / 1000, 1 / 60);
   camera.update(brain.state);

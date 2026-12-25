@@ -5,7 +5,7 @@ import type { Section, ShowEvent, ShowState } from '../core/types';
 import type { CameraPresetName } from '../core/venue';
 import { GRADIENTS } from '../core/palettes';
 import { rekordboxAdvice, soundAdvice } from '../app/advice';
-import { desktop, hasHelper } from '../app/desktop';
+import { desktop, hasHelper, listensItself } from '../app/desktop';
 import type { Settings } from '../app/settings';
 import { SystemSound, type SoundState } from '../input/system-sound';
 import type { MidiState } from '../input/web-midi';
@@ -16,11 +16,13 @@ export interface UiActions {
   change(patch: Partial<Settings>): void;
   fullscreen(): void;
   recentre(): void;
+  /** Mac: macOS asks whether Droproom may look at rekordbox */
+  askToSee(): void;
 }
 
 export interface Inputs {
   bridge: boolean; status: StatusMsg | null; level: number;
-  /** what the page hears by itself where there is no input helper */
+  /** what the page hears by itself, on a Mac and in browsers */
   own: { sound: SoundState; peak: number; midi: MidiState } | null;
 }
 
@@ -54,6 +56,7 @@ export class Ui {
   private readonly live: HTMLButtonElement;
   private readonly demo: HTMLButtonElement;
   private readonly checks: Record<'rekordbox' | 'sound' | 'controller', Check>;
+  private readonly allow: HTMLButtonElement;
   private readonly sectionName: HTMLElement;
   private readonly tempo: HTMLElement;
   private readonly ticks: HTMLElement[] = [];
@@ -79,6 +82,8 @@ export class Ui {
       return { title: t, text: p, root: h('li', { class: 'check' }, h('span', { class: 'lamp' }), h('div', {}, t, p)) };
     };
     this.checks = { rekordbox: check('rekordbox'), sound: check('Sound'), controller: check('DDJ-FLX4') };
+    this.allow = h('button', { class: 'btn', type: 'button', hidden: true, onclick: () => actions.askToSee() }, 'Allow it in System Settings');
+    this.checks.rekordbox.text.after(this.allow);
     this.live = h('button', { class: 'btn go', type: 'button', disabled: true, onclick: () => actions.enter('live') }, 'Open the doors');
     this.demo = h('button', { class: 'btn', type: 'button', disabled: true, onclick: () => actions.enter('demo') }, 'Play the demo set');
     const flashing = (value: boolean, label: string) => h('label', {}, h('input', { type: 'radio', name: 'flash', checked: settings.reduceFlashing === value, onchange: () => actions.change({ reduceFlashing: value, flashingAnswered: true }) }), label);
@@ -199,7 +204,7 @@ export class Ui {
       this.slider('Crowd volume', 'crowdVolume', 0, 1, 0.01, percent),
       this.slider('Demo music volume', 'demoVolume', 0, 1, 0.01, percent),
       // only the input helper can choose what it hears
-      ...(hasHelper ? [this.select('Listen to', 'audioSource', [['rekordbox', 'rekordbox'], ['linein', 'A line input'], ['off', 'Nothing, use track data']]), this.lineRow] : []),
+      ...(!listensItself ? [this.select('Listen to', 'audioSource', [['rekordbox', 'rekordbox'], ['linein', 'A line input'], ['off', 'Nothing, use track data']]), this.lineRow] : []),
       this.slider('Light timing', 'syncOffset', -150, 200, 5, (v) => `${v > 0 ? '+' : ''}${v} ms`, 'Move right if the lights hit late, left if they hit early.'),
       h('h3', {}, 'Picture'),
       this.select('Quality', 'quality', [['ultra', 'Ultra'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']]),
@@ -260,8 +265,9 @@ export class Ui {
     const set = (c: Check, state: 'ok' | 'warn' | 'off', text: string) => { if (c.text.textContent !== text) c.text.textContent = text; if (c.root.dataset.state !== state) c.root.dataset.state = state; };
     const rb = status?.rekordbox, audio = status?.audio, midi = status?.midi;
     const { rekordbox, sound, controller } = this.checks;
+    this.allow.hidden = !(rb?.running && rb.allowed === false);
     if (inputs.own) {
-      this.setOwnInputs(inputs.own, set);
+      this.setOwnInputs(inputs.own, status, set);
     } else if (!bridge || !status) {
       set(rekordbox, 'off', bridge ? 'Checking …' : 'The input helper is starting.');
       set(sound, 'off', 'Waiting for the input helper.');
@@ -294,11 +300,17 @@ export class Ui {
     this.demo.classList.toggle('go', !live);
   }
 
-  /** Mac and browser: no helper, so rekordbox itself stays unknown and the music is all there is */
-  private setOwnInputs({ sound, peak, midi }: NonNullable<Inputs['own']>, set: (c: Check, state: 'ok' | 'warn' | 'off', text: string) => void): void {
-    const c = this.checks, listens = SystemSound.possible;
+  /** Mac and browser: the page listens by itself. A Mac with a helper also sees the decks, otherwise the music is all there is */
+  private setOwnInputs({ sound, peak, midi }: NonNullable<Inputs['own']>, status: StatusMsg | null, set: (c: Check, state: 'ok' | 'warn' | 'off', text: string) => void): void {
+    const c = this.checks, listens = SystemSound.possible, rb = status?.rekordbox;
     this.live.hidden = !listens;
-    set(c.rekordbox, 'off', desktop ? 'Play your set as usual. On this system the crowd follows the sound alone.' : listens ? 'The desktop app follows your decks. Here the crowd follows the sound alone.' : 'Needs the desktop app. Here you can play the demo set.');
+    if (!hasHelper) set(c.rekordbox, 'off', desktop ? 'Play your set as usual. On this system the crowd follows the sound alone.' : listens ? 'The desktop app follows your decks. Here the crowd follows the sound alone.' : 'Needs the desktop app. Here you can play the demo set.');
+    else if (!rb) set(c.rekordbox, 'off', 'The input helper is starting.');
+    else if (!rb.running) set(c.rekordbox, 'off', 'Not running. With another DJ program the crowd follows the sound alone.');
+    else {
+      const advice = rekordboxAdvice(rb, 'off');
+      set(c.rekordbox, advice ? 'warn' : 'ok', advice || 'Connected. Decks, mixer and track analysis are live.');
+    }
     if (sound === 'ok') set(c.sound, peak > 0.002 ? 'ok' : 'off', peak > 0.002 ? 'Hearing your computer.' : 'Quiet. Play a track and the lamp lights up.');
     else if (sound === 'denied') set(c.sound, 'warn', soundAdvice(desktop?.platform));
     else if (sound === 'asking') set(c.sound, 'off', 'Waiting for your permission.');

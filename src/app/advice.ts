@@ -4,6 +4,7 @@ import type { AudioSourceKind, StatusMsg } from '../core/bridge-protocol';
 /** the first thing to do in rekordbox, or '' when everything can be read and heard */
 export function rekordboxAdvice(rb: StatusMsg['rekordbox'], source: AudioSourceKind): string {
   if (!rb.running) return 'Start rekordbox.';
+  if (rb.allowed === false) return 'Let Droproom see your decks: macOS calls that Accessibility. It only looks, and never clicks anything.';
   const performing = rb.mode === null || rb.mode.toUpperCase() === 'PERFORMANCE';
   if (!performing) return `Switch rekordbox from ${rb.mode} to PERFORMANCE mode.`;
   if (!rb.readable) return rb.problem ?? 'Open the rekordbox window so the crowd can follow your decks.';

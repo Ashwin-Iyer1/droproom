@@ -1,8 +1,8 @@
 /**
  * Desktop shell: one window, the input helper (DroproomBridge) as a child process, and the picture of the rekordbox window.
- * The helper exists for Windows. On a Mac the page listens by itself, until somebody builds a helper for it (docs/MAC.md).
+ * On Windows the helper does everything. On a Mac it only looks at the decks: the page hears the computer and the FLX4 by itself.
  */
-import { app, BrowserWindow, desktopCapturer, ipcMain, Menu, net, powerSaveBlocker, protocol, screen, session, shell, type DesktopCapturerSource, type Rectangle } from 'electron';
+import { app, BrowserWindow, desktopCapturer, ipcMain, Menu, net, powerSaveBlocker, protocol, screen, session, shell, systemPreferences, type DesktopCapturerSource, type Rectangle } from 'electron';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, normalize, sep } from 'node:path';
@@ -52,7 +52,7 @@ let win: BrowserWindow | null = null;
 
 const HELPER = WINDOWS ? 'DroproomBridge.exe' : 'DroproomBridge';
 const helperPath = [join(process.resourcesPath ?? '', 'bridge', HELPER), join(root, 'dist-bridge', HELPER)].find((p) => existsSync(p));
-/** on Windows it belongs to the app, also when it is missing by mistake: only the helper knows when the FLX4 is free */
+/** on Windows it belongs to the app, also when it is missing by mistake: only the helper knows when the FLX4 is free. A Mac can do without */
 const hasHelper = WINDOWS || helperPath !== undefined;
 let bridge: ChildProcess | null = null;
 let bridgeUrl: string | null = null;
@@ -168,13 +168,25 @@ function toggleFullscreen(): void { win?.setFullScreen(!win.isFullScreen()); }
 
 let blocker: number | null = null;
 ipcMain.handle('bridge-url', () => bridgeUrl);
-/** the only window this app ever captures. The helper tells its handle: other programs can have "rekordbox" in their title too */
+/**
+ * The only window this app ever captures. The helper tells its handle: other programs can have "rekordbox" in their title too.
+ * Not on a Mac: it would need the permission to record the whole screen, and a small picture in the booth is not worth that.
+ */
 async function rekordboxWindow(): Promise<DesktopCapturerSource | null> {
-  if (rekordboxHandle === 0) return null;
+  if (!WINDOWS || rekordboxHandle === 0) return null;
   const sources = await desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 0, height: 0 } });
   return sources.find((s) => s.id.startsWith(`window:${rekordboxHandle}:`)) ?? null;
 }
 ipcMain.handle('rekordbox-window', async () => (await rekordboxWindow())?.id ?? null);
+/** macOS shows its own question, with a button that opens the right page of the settings. The helper sees the answer within a second */
+let asked = false;
+ipcMain.on('ask-to-see', () => {
+  if (!MAC) return;
+  const allowed = systemPreferences.isTrustedAccessibilityClient(true);
+  // the question only comes up once in a while. Whoever clicks again wants to get there
+  if (!allowed && asked) void shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility');
+  asked = true;
+});
 ipcMain.on('toggle-fullscreen', toggleFullscreen);
 ipcMain.on('show-running', (_e, running: boolean) => {
   if (running && blocker === null) blocker = powerSaveBlocker.start('prevent-display-sleep');
@@ -185,11 +197,11 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   void app.whenReady().then(() => {
-    // window capture for the laptop and speaker selection; no camera, no microphone, nothing else. MIDI only where no helper takes care of the FLX4
-    const allowed = new Set<string>(['fullscreen', 'display-capture', 'speaker-selection', ...(hasHelper ? [] : ['midi', 'midiSysex'])]);
+    // window capture for the laptop and speaker selection; no camera, no microphone, nothing else. MIDI only where the helper does not take care of the FLX4
+    const allowed = new Set<string>(['fullscreen', 'display-capture', 'speaker-selection', ...(WINDOWS ? [] : ['midi', 'midiSysex'])]);
     session.defaultSession.setPermissionRequestHandler((_w, permission, done) => done(allowed.has(permission)));
     session.defaultSession.setDisplayMediaRequestHandler((request, done) => {
-      if (hasHelper) { void rekordboxWindow().then((source) => done(source ? { video: source } : {})); return; }
+      if (WINDOWS) { void rekordboxWindow().then((source) => done(source ? { video: source } : {})); return; }
       // the sound of the whole computer. A picture has to come with it: the one of this window, so that no screen is captured
       done(request.frame ? { video: request.frame, audio: 'loopback' } : {});
     });
