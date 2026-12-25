@@ -40,8 +40,8 @@ const exe = args.exe ? resolve(args.exe) : null, port = 9400 + (process.pid % 50
 const flags = [`--remote-debugging-port=${port}`];
 /** the finished app has no doors for test tools, but its page can be asked from outside */
 const app = exe?.endsWith('.app')
-  // like a double click. Started any other way, the question of macOS would be about the terminal and not about Droproom
-  ? spawn('open', ['-W', '-n', '--env', 'DROPROOM_TEST=start=1', '--stderr', notes, exe, '--args', ...flags], { stdio: 'ignore' })
+  // like a double click, but in the background (-g). Started any other way, the question of macOS would be about the terminal and not about Droproom
+  ? spawn('open', ['-W', '-n', '-g', '--env', 'DROPROOM_TEST=start=1', '--stderr', notes, exe, '--args', ...flags], { stdio: 'ignore' })
   : spawn(exe ?? electronPath, [...(exe ? [] : [resolve(import.meta.dirname, '../..')]), ...flags], { env: { ...process.env, DROPROOM_TEST: 'start=1' }, stdio: ['ignore', 'ignore', 'pipe'] });
 const log = [];
 app.stderr?.on('data', (d) => log.push(String(d)));

@@ -7,11 +7,11 @@
  *   node tools/release.mjs --zip 1            and pack the folder for a download: release/Droproom-<version>-<system>.zip
  *   node tools/release.mjs --fuses 0          keep Electron's debugging switches. tests/e2e/desktop.mjs needs them to look inside the packaged app
  *   node tools/release.mjs --arch universal   Mac: arm64 (Apple chip), x64 (Intel) or universal (both). Without it: like this Mac
- *   node tools/release.mjs --sign "<certificate>" [--notarize <keychain profile>]     Mac: see docs/MAC.md, "Signing"
+ *   node tools/release.mjs --sign "<certificate>" [--keychain <file>] [--notarize <keychain profile>]     Mac: see docs/MAC.md, "Signing"
  */
 import { packager } from '@electron/packager';
 import { flipFuses, FuseV1Options, FuseVersion } from '@electron/fuses';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -54,7 +54,7 @@ async function signMac(app) {
     const { sign } = await import('@electron/osx-sign');
     await sign({ app, identity });
     if (args.notarize) { const { notarize } = await import('@electron/notarize'); await notarize({ appPath: app, keychainProfile: args.notarize }); console.log('notarized'); }
-  } else await run('signature', 'codesign', ['--force', '--deep', '--sign', identity, app]);
+  } else await run('signature', 'codesign', ['--force', '--deep', ...(args.keychain ? ['--keychain', resolve(args.keychain)] : []), '--sign', identity, app]);
   await run('signature check', 'codesign', ['--verify', '--deep', '--strict', app]);
 }
 
@@ -101,11 +101,15 @@ try {
   // the signature covers everything, so it comes last
   if (mac) await signMac(app);
 
-  // replace the previous release only when the new one is complete, and never while somebody is using it: Windows cannot rename a folder in use
+  // replace the previous release only when the new one is complete, and never while somebody is using it: Windows cannot rename a folder in use.
+  // A Mac can, and the running app would lose its files
   const target = join(root, 'release', 'Droproom'), old = join(root, 'release', `old-${process.pid}`);
   mkdirSync(join(root, 'release'), { recursive: true });
   if (existsSync(target)) {
-    try { renameSync(target, old); } catch { throw new Error('release/Droproom is in use. Close Droproom and build again. The old version was not touched'); }
+    try {
+      if (mac && spawnSync('ps', ['-axo', 'command='], { encoding: 'utf8' }).stdout.includes(`${target}/`)) throw new Error('somebody is using it');
+      renameSync(target, old);
+    } catch { throw new Error('release/Droproom is in use. Close Droproom and build again. The old version was not touched'); }
   }
   try { renameSync(made, target); } catch { cpSync(made, target, { recursive: true, verbatimSymlinks: true }); }
   rmSync(old, { recursive: true, force: true });
