@@ -33,10 +33,10 @@ What would the crowd make of your own records? That can be answered on any compu
 | | |
 |---|---|
 | Building and packaging, ad hoc signature | works |
-| All unit tests | pass |
-| Start | the entrance is ready after 4 to 17 seconds. The first start takes longest |
+| Unit tests | all pass, except for five that need ffmpeg and are skipped there (`brew install ffmpeg`) |
+| Start | the entrance is ready after 4 to 21 seconds. The first start takes longest |
 | The demo set | plays, the crowd hears it |
-| Speed | about 40 pictures per second at 1024×768 on the virtual graphics card of that machine. A real Mac should do much better, but nobody has measured one |
+| Speed | 26 to 41 pictures per second at 1024×768 on the virtual graphics card of that machine. A real Mac should do much better, but nobody has measured one |
 | The question of macOS | appears when the doors open, with the right name and text (picture below) |
 | After **Don't Allow** | nothing breaks, and the app says where to allow it |
 | After **Allow** | the crowd hears a beat that another program plays, finds its tempo, and notices when it stops. No restart needed |

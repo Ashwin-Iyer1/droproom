@@ -388,6 +388,13 @@ describe('CrowdScheduler reactions, anti-repeat, cooldowns, and voice caps', () 
     const dropState = makeGrooveState({ section: 'drop', energy: 0.9, confusion: 0.4 });
     expect(schedStopBad.handleEvent(makeEvent('stop', 100, 1, 50), dropState, 50).some((v) => v.category === 'aww')).toBe(true);
 
+    // in the app the story already says silence when the event arrives: how the music was before is what counts
+    const schedEnd = new CrowdScheduler(6), schedCut = new CrowdScheduler(6);
+    schedEnd.update(makeGrooveState({ section: 'outro', energy: 0.3 }), 49.9);
+    schedCut.update(makeGrooveState({ section: 'groove', energy: 0.5 }), 49.9);
+    expect(schedEnd.handleEvent(makeEvent('stop', 100, 1, 50), makeGrooveState({ section: 'silence', energy: 0.25, hype: 0.4, confusion: 0 }), 50).some((v) => v.category === 'applause')).toBe(true);
+    expect(schedCut.handleEvent(makeEvent('stop', 100, 1, 50), makeGrooveState({ section: 'silence', energy: 0.5, hype: 0.6, confusion: 0.25 }), 50).some((v) => v.category === 'aww')).toBe(true);
+
     // wave -> cheer
     const schedWave = new CrowdScheduler(8);
     expect(schedWave.handleEvent(makeEvent('wave', 10, 0.9, 5), s, 5).some((v) => v.category === 'cheer')).toBe(true);

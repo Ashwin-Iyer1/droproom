@@ -70,6 +70,10 @@ export class ShowBrain {
   private pendingCo2 = Infinity;
   private sinceAudio = Infinity;
   private started = false;
+  /** the music broke off in the middle of a track */
+  private brokeOff = false;
+  /** when the DJ left the booth, in the time of the show */
+  private leftAt = -Infinity;
 
   constructor(private readonly audio: AudioEngine) {}
 
@@ -82,7 +86,8 @@ export class ShowBrain {
   /** the source of the deck values has changed or gone away */
   forgetDecks(): void { for (const d of this.decks) d.forget(); this.mixer.crossfader = this.mixer.fxDepth = 0; this.mixer.fxOn = null; }
 
-  forgetBeat(): void { this.clock.forget(); }
+  /** the DJ leaves the booth: the next set begins with a fresh beat, and nobody wonders why the music stops now */
+  endSet(): void { this.clock.forget(); this.leftAt = this.state.time; this.brokeOff = false; }
 
   /** new track data from the bridge */
   setTrack(deck: DeckIndex, track: Parameters<DeckTracker['setTrack']>[0]): void { this.decks[deck].setTrack(track); }
@@ -268,6 +273,11 @@ export class ShowBrain {
 
   private writeStory(dt: number): void {
     const s = this.state, n = this.narrator, g = this.gestures;
+    // an evening that has not begun and a track that came to its end confuse nobody
+    if (n.section === 'silence' && s.section !== 'silence') {
+      this.brokeOff = s.section !== 'outro' && s.time - this.leftAt > 3;
+      if (this.brokeOff) s.confusion = Math.max(s.confusion, 0.25);
+    }
     s.section = n.section; s.sectionTime = n.sectionTime; s.buildup = n.buildup; s.dropIn = n.dropIn; s.dropEnergy = n.dropEnergy;
     s.blackout = Math.max(n.blackout, s.manual.blackout ? 1 : 0);
     s.filter = g.filter; s.bassCut = g.bassCut; s.scratch = g.scratch;
@@ -283,7 +293,7 @@ export class ShowBrain {
     const drift = n.section === 'silence' ? -0.03 : (0.5 - s.hype) * 0.004;
     s.hype = clamp(s.hype + drift * dt, 0.05, 1);
 
-    const died = n.section === 'silence' && n.sectionTime < 12 && s.time > 5 ? 0.6 : 0;
+    const died = this.brokeOff && n.section === 'silence' && n.sectionTime < 12 ? 0.6 : 0;
     s.confusion = Math.max(g.confusion, approach(s.confusion, died, dt, 0.8));
 
     const base = { silence: 0.02, intro: 0.32, groove: 0.5 + 0.18 * s.hype, breakdown: 0.3, buildup: 0.42 + 0.45 * n.buildup, drop: 0.8 + 0.2 * n.dropEnergy, outro: 0.36 }[n.section];

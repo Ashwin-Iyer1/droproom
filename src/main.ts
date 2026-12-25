@@ -212,7 +212,7 @@ function leave(): void {
   ears?.stop();
   if (midi) { midi.asks = false; if (!desktop) midi.stop(); }
   audio.reset();
-  brain.forgetBeat();
+  brain.endSet();
   followRekordbox();
   bridge.send({ type: 'refresh' });
   desktop?.setShowRunning(false);

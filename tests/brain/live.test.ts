@@ -293,6 +293,24 @@ describe('what the bridge may do wrong', () => {
 });
 
 describe('silence', () => {
+  it('confuses the crowd when the music breaks off in the middle of a track, but not for ever', () => {
+    const r = rigWithTrack(); r.decks[0].seekBeat(60); r.run(4);
+    r.decks[0].playing = false; r.run(4);
+    expect(r.brain.state.section).toBe('silence');
+    expect(r.brain.state.confusion).toBeGreaterThan(0.5);
+    r.run(14);
+    expect(r.brain.state.confusion).toBeLessThan(0.05);
+  });
+  it('confuses nobody before the first track, after the end of a track, or when the DJ leaves the booth', () => {
+    const most = (r: Rig, seconds: number): number => { let top = 0; r.run(seconds, () => { top = Math.max(top, r.brain.state.confusion); }); expect(r.brain.state.section).toBe('silence'); return top; };
+    expect(most(new Rig(), 15)).toBe(0);
+    const end = rigWithTrack(); end.decks[0].seekBeat(405); end.until(0, 430);
+    expect(end.brain.state.section).toBe('outro');
+    expect(most(end, 10)).toBe(0);
+    const gone = rigWithTrack(); gone.decks[0].seekBeat(60); gone.run(4);
+    gone.brain.endSet(); gone.decks[0].playing = false;
+    expect(most(gone, 10)).toBe(0);
+  });
   it('stays silent when the master volume goes down', () => {
     const r = rigWithTrack(); r.decks[0].seekBeat(60); r.run(4);
     const from = r.log.length;

@@ -539,10 +539,12 @@ export class CrowdScheduler {
         if (!this.canTrigger('stop', now)) break;
         this.markCooldown('stop', now);
         this.chantEndBeat = -Infinity;
-        // Graceful ending (outro or calm/settled set without confusion) -> applause; abrupt stop -> confused murmur & aww
+        // Graceful ending (outro or calm/settled set without confusion) -> applause; abrupt stop -> confused murmur & aww.
+        // The story already says silence when this event arrives: what counts is how the music was before
+        const last = show.section === 'silence' ? this.prevSection : show.section;
         const gracefulEnd =
-          show.section === 'outro' ||
-          (show.confusion < 0.25 && show.hype >= 0.45 && show.energy < 0.55 && show.section !== 'drop');
+          last === 'outro' ||
+          (show.confusion < 0.25 && show.hype >= 0.45 && show.energy < 0.55 && last !== 'drop');
         if (gracefulEnd) {
           this.tryReserveVoice(now, out, {
             category: 'applause',
