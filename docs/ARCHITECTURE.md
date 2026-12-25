@@ -59,7 +59,7 @@ Recorded with `tools/live-log.mjs --trace`, replayed with `tools/replay.mjs`. Ea
 
 - **The sound is late.** With PC MASTER OUT it arrives about 90 ms after the time rekordbox shows. Every position the brain uses is shifted by
   the measured delay, so beats land within about 15 ms of the kicks that are heard. The last value is kept in the settings
-  (`delayPc`, `delayController`).
+  (`delayPc`, `delayController`, and `delayEars` on a Mac, where the app hears the sound about 45 ms before rekordbox has drawn the time).
 - **Waveform bands.** The three bytes of PWV7 and PWV6 are low, mid, high, in this order. A beat's bass is the mean of the squared low band:
   a lone kick counts little, a running bass line fully, which is what people feel.
 - **The crossfader** of rekordbox stays at full volume until just before the end (`src/core/crossfader.ts`).

@@ -147,6 +147,16 @@ describe('PC MASTER OUT plays later than rekordbox shows', () => {
       expect(found, `${seconds} from ${guess} at ${bpm}`).toBeLessThan(0.04);
     }
   });
+  it('also when the sound is ahead of the display, as on a Mac', () => {
+    for (const [ahead, guess] of [[0.03, -0.045], [0.05, 0.09], [0.08, -0.045]]) for (const bpm of [100, 124, 140, 174]) {
+      const r = new Rig(3); r.displayLate = ahead; r.brain.soundDelay.start(guess, -0.15);
+      r.load(0, 'Track A', CLUB_TRACK, bpm); r.decks[0].playing = true; r.decks[0].seekBeat(161); r.until(0, 250);
+      expect(r.brain.soundDelay.measured, `${ahead} from ${guess} at ${bpm}`).toBe(true);
+      const found = -ahead - r.brain.soundDelay.seconds;
+      expect(found, `${ahead} from ${guess} at ${bpm}`).toBeGreaterThan(-0.01);
+      expect(found, `${ahead} from ${guess} at ${bpm}`).toBeLessThan(0.04);
+    }
+  });
   it('and the drop comes together with the bass', () => {
     for (let seed = 1; seed <= 6; seed++) {
       const r = late(0.11, 0.1, 124, seed);

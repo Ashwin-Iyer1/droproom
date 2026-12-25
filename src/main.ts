@@ -134,11 +134,14 @@ function followRekordbox(): void {
   followDelay();
 }
 
-/** the PC plays the sound later than the controller does. What was measured last time is the best first guess for tonight */
-let delayOf: 'delayPc' | 'delayController' | null = null;
+/**
+ * The PC plays the sound later than the controller does, and a Mac lets the app hear it before anybody else. What was measured last time is
+ * the best first guess for tonight
+ */
+let delayOf: 'delayPc' | 'delayController' | 'delayEars' | null = null;
 function followDelay(): void {
-  const next = !ears && (settings.audioSource === 'linein' || status?.rekordbox.pcMasterOut === false) ? 'delayController' : 'delayPc';
-  if (next !== delayOf) { delayOf = next; brain.soundDelay.start(settings[next] / 1000); return; }
+  const next = ears ? 'delayEars' : settings.audioSource === 'linein' || status?.rekordbox.pcMasterOut === false ? 'delayController' : 'delayPc';
+  if (next !== delayOf) { delayOf = next; brain.soundDelay.start(settings[next] / 1000, ears ? -0.15 : undefined); return; }
   const found = Math.round(brain.soundDelay.seconds * 1000);
   if (brain.soundDelay.measured && Math.abs(found - settings[next]) > 3) { settings[next] = found; saveSettings(settings); }
 }
