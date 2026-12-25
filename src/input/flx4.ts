@@ -1,5 +1,6 @@
 /**
- * DDJ-FLX4 MIDI, used only while rekordbox is not running (Windows gives the port to one program at a time).
+ * DDJ-FLX4 MIDI. Windows gives the port to one program at a time, so there it is used only while rekordbox is not running. A Mac lets
+ * everybody listen: there it is used all the time.
  * Message numbers: official AlphaTheta "DDJ-FLX4 List of MIDI messages", see docs/reference.
  */
 import type { RbDeckDelta } from '../core/bridge-protocol';

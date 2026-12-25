@@ -85,7 +85,7 @@ Digitized archival sound effects from the USC Cinema / Sunset Editorial Collecti
 - [Archivo](https://github.com/Omnibus-Type/Archivo) by Omnibus-Type, SIL Open Font License 1.1 (below)
 - [three.js](https://threejs.org), MIT licence (below)
 - [Electron](https://www.electronjs.org), MIT licence. Its licence and those of Chromium are next to the program: `LICENSE.electron.txt` and `LICENSES.chromium.html`
-- [.NET](https://dotnet.microsoft.com) runtime, MIT licence, only in the Windows version. Its licence and notices are in `resources/bridge`
+- [.NET](https://dotnet.microsoft.com) runtime, MIT licence. Its licence and notices are in `resources/bridge`, on a Mac `Droproom.app/Contents/Resources/bridge`
 
 ## Licence texts
 

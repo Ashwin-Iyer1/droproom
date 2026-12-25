@@ -1,8 +1,18 @@
 # The input helper and its protocol
 
-The page draws the club and decides what happens. It cannot look into rekordbox. That is the job of a small second program, the **input helper**. On Windows it is `DroproomBridge.exe` (C#, in `bridge/`). Any program that keeps to the rules on this page can take its place, for example one for the Mac.
+The page draws the club and decides what happens. It cannot look into rekordbox. That is the job of a small second program, the **input helper**: `DroproomBridge`, written in C#, in `bridge/`. There is one for Windows and one for the Mac, made from the same project. Any program that keeps to the rules on this page can take its place.
 
 The exact message types are in [`src/core/bridge-protocol.ts`](../src/core/bridge-protocol.ts). If this page and that file disagree, the file is right.
+
+## Who does what
+
+| | Windows | Mac |
+|---|---|---|
+| Decks, mixer, tracks | the helper | the helper |
+| Sound | the helper: rekordbox alone | the page: everything the computer plays |
+| FLX4 | the helper, only while rekordbox is closed | the page, always. Beside rekordbox it moves the controller in the booth, and tells every knob a moment before the window shows it |
+
+On a Mac the page can listen by itself, so the helper there has no sound and no MIDI: `audio.state` is always `off` and `midi.present` is `false`. The page does not ask for them (`listensItself` in `src/app/desktop.ts`). Without a helper, in a browser or in a Mac app that was built without one, the page still follows the sound.
 
 ## Life of a helper
 
@@ -15,7 +25,7 @@ The exact message types are in [`src/core/bridge-protocol.ts`](../src/core/bridg
 5. The page sends `ping` every 2 seconds. A helper that leaves three of them unanswered counts as stuck: the desktop app ends it and starts a new one.
 6. It ends by itself when its parent is gone or its standard input is closed. It must never stay behind.
 
-The desktop app looks for it at `resources/bridge/` in the finished app and at `dist-bridge/` during development. The name is `DroproomBridge.exe` on Windows and `DroproomBridge` elsewhere. **On a Mac that is all it takes:** when the file is there, the app uses it, and the page stops listening by itself.
+The desktop app looks for it at `resources/bridge/` in the finished app and at `dist-bridge/` during development. The name is `DroproomBridge.exe` on Windows and `DroproomBridge` elsewhere. When the file is there, the app uses it.
 
 ## What the helper sends
 
@@ -25,7 +35,7 @@ Text frames are JSON, binary frames are sound. All times are milliseconds of one
 |---|---|---|
 | `hello` | on connect | version of the protocol |
 | `pong` | answer to `ping`, at once | clocks, sign of life. `{type:'pong', id, time}` |
-| `status` | on connect and on every change | the lamps at the entrance and the advice to the DJ: is rekordbox running, readable, in PERFORMANCE mode, is the Mixer panel shown, is there sound, who has the FLX4 |
+| `status` | on connect and on every change | the lamps at the entrance and the advice to the DJ: is rekordbox running, readable, in PERFORMANCE mode, is the Mixer panel shown, is there sound, who has the FLX4. On a Mac also `allowed`: may the helper look at other windows? |
 | `rb` | about 25 times a second, only changed values | both decks and the mixer |
 | `track` | when a track is loaded | beat grid, phrases, cues, waveform from the analysis files |
 | `midi` | only while the helper holds the FLX4 | raw messages, for the built-in demo decks |
@@ -50,6 +60,8 @@ Text frames are JSON, binary frames are sound. All times are milliseconds of one
 | `loaded`, `title`, `artist`, `key`, `sync`, `remaining` | | |
 
 The first `rb` after a connect has `"full": true` and every value that is known.
+
+On a Mac the page hears of a moving knob twice, from the FLX4 and a moment later from the window. While the FLX4 talks about a control, the window has to wait (`src/input/knob-merge.ts`).
 
 The page treats `elapsed` as a time display that can be read late but never early, and works out the exact position from many readings (`src/brain/motion.ts`). Rough timing is fine. Wrong order is not.
 
@@ -90,14 +102,16 @@ The time has to be the moment the sound was captured, not the moment it was sent
 
 - **Read only.** The helper never clicks, sets or focuses anything in rekordbox, never opens its database and never writes into its folders.
 - **rekordbox comes first.** On Windows only one program can have the FLX4. The helper takes it only while rekordbox is not running and gives it back the moment rekordbox starts.
+- **The helper never asks for a permission.** On a Mac the user has to allow looking at other windows. The helper only says whether that is so (`allowed`) and tries again by itself. The question comes from the app, after a click at the entrance.
 - **Nothing leaves the computer.** The server listens on `127.0.0.1` only, asks for the token, and the helper opens no other connection.
 - **No recording and no microphone.** Sound goes to the page and is gone.
 
 ## Try a helper without the app
 
 ```
-node tests/bridge/client.mjs --seconds 10 --bridge dist-bridge/DroproomBridge     checks every message and the timing
-npm run dev                                                                        then open http://127.0.0.1:5180/?bridge=ws://127.0.0.1:<port>/?token=<token>
+node tests/bridge/client.mjs --seconds 10        checks every message and the timing (--bridge <file> for another helper)
+dist-bridge/DroproomBridge --probe 8             prints for 8 seconds what it reads in the rekordbox window
+npm run dev                                      then open http://127.0.0.1:5180/?bridge=ws://127.0.0.1:<port>/?token=<token>
 ```
 
 The smallest useful helper answers `ping`, sends one `status` and streams sound. Everything else can come later: the page works with whatever it gets.

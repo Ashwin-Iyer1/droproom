@@ -5,9 +5,9 @@ Droproom runs beside rekordbox. rekordbox owns the DDJ-FLX4 and plays the music;
 ```
 DDJ-FLX4 ── USB ──> rekordbox ──> speakers
                         │
-                        │  its window (Windows UI Automation), its sound (process loopback), its analysis files
+                        │  its window (UI Automation, on a Mac Accessibility), its analysis files, on Windows also its sound
                         v
-              DroproomBridge.exe ── WebSocket on 127.0.0.1, random port and token ──> the page (Electron)
+              DroproomBridge ── WebSocket on 127.0.0.1, random port and token ──> the page (Electron)
 
 inside the page:
   input/bridge-client ──> sound ──> audio/   beat, bands, drums, risers, rolls (in a worker)
@@ -17,15 +17,23 @@ inside the page:
                                               └──> ledwall, lights, fx, venue, booth, crowd, crowdaudio, ui
 ```
 
-Without the helper (Mac, browser) the page listens by itself: `input/system-sound` hears the computer, `input/web-midi` the FLX4, and the brain works from the sound alone. `hasHelper` in `src/app/desktop.ts` decides which way it goes. See [MAC.md](MAC.md).
+Two switches in `src/app/desktop.ts` tell who does what:
+
+| | `hasHelper` | `listensItself` | |
+|---|---|---|---|
+| Windows | yes | no | the helper reads the decks, hears rekordbox alone and has the FLX4 while rekordbox is closed |
+| Mac | yes | yes | the helper reads the decks. `input/system-sound` hears the computer, `input/web-midi` the FLX4 |
+| Browser, or a Mac app without the helper | no | yes | the brain works from the sound alone |
+
+See [PROTOCOL.md](PROTOCOL.md#who-does-what) and [MAC.md](MAC.md).
 
 | Folder | What it does |
 |---|---|
-| `bridge/` | The input helper, C#. Reads the rekordbox window about 25 times per second, captures the sound of rekordbox only, finds the beat grid and phrases of the loaded tracks in rekordbox's analysis files. Holds the FLX4's MIDI port only while rekordbox is not running. Protocol: [PROTOCOL.md](PROTOCOL.md) |
+| `bridge/` | The input helper, C#. Reads the rekordbox window at least 25 times per second and finds the beat grid and phrases of the loaded tracks in rekordbox's analysis files. On Windows it also captures the sound of rekordbox only, and holds the FLX4's MIDI port while rekordbox is not running. Files that end in `.Windows.cs` or `.Mac.cs` belong to one system, everything else is shared. Protocol: [PROTOCOL.md](PROTOCOL.md) |
 | `electron/` | The window, the helper as a child process (restarted when it stops or hangs), the picture of the rekordbox window |
 | `src/audio/` | Beat tracking and sound analysis. `dsp-core.ts` finds drums, bass and risers, `clock.ts` the tempo and the beat |
 | `src/brain/` | Turns decks and sound into the story of the night. The only place that makes decisions |
-| `src/input/` | Connection to the helper, or sound and MIDI without it; the FLX4's messages; the two built-in decks with their auto DJ |
+| `src/input/` | Connection to the helper; the sound of the computer and MIDI where the page listens itself; the FLX4's messages; the two built-in decks with their auto DJ |
 | `src/lights/`, `src/fx/`, `src/ledwall/`, `src/venue/`, `src/booth/`, `src/crowd/` | One visual module each |
 | `src/crowdaudio/` | The sound of the room |
 | `src/render/`, `src/core/` | Render pipeline, shared lighting, types, coordinates |

@@ -20,8 +20,8 @@ Why Droproom is built the way it is, and what was tried and did not work. Read t
 
 **What works, and is used:** three things together, all read only.
 
-1. The controls in the rekordbox window, through the interface that screen readers use (UI Automation): faders, EQ, crossfader, filter, titles, tempo, time.
-2. The sound of rekordbox alone, through Windows' process loopback. It needs PC MASTER OUT.
+1. The controls in the rekordbox window, through the interface that screen readers use (UI Automation, on a Mac Accessibility): faders, EQ, crossfader, filter, titles, tempo, time.
+2. The sound of rekordbox alone, through Windows' process loopback. It needs PC MASTER OUT. On a Mac the sound of the whole computer.
 3. The analysis files that rekordbox writes for every track: beat grid, phrases, cues, waveform. They make the countdown to the drop possible.
 
 Each of them can be missing, and the show goes on with the others.
@@ -36,7 +36,11 @@ Each of them can be missing, and the show goes on with the others.
 
 **A helper in its own process.** When reading rekordbox goes wrong, the picture does not stop. The shell restarts the helper by itself. It also means the helper can be written in whatever language suits the system.
 
-**C# for the Windows helper.** UI Automation and WASAPI are easy to reach from it, and it can be shipped so that nobody has to install anything.
+**C# for the helper, on both systems.** UI Automation and WASAPI are easy to reach from it, and it can be shipped so that nobody has to install anything. For the Mac a second helper in Swift was considered. But most of the helper has nothing to do with the system: the analysis files, what to read how often, how a new layout is noticed, what to send. All of that is shared now, and the Mac needed only about 500 new lines. Compiled ahead of time it is a single file of 4.5 MB.
+
+**On a Mac the helper looks and the page listens.** macOS lets several programs listen to one controller, and Chromium can hear the computer, with a permission that belongs to Droproom. A helper that did both once more would need more permissions and could only fail in more ways. The price: the crowd hears everything the Mac plays, not rekordbox alone.
+
+**A strong permission, asked for politely.** To read another program's window on a Mac, an app needs the Accessibility permission, and with it an app could also click and type. So Droproom says first what it is for, macOS asks only after a click, and the helper contains nothing but reading calls (`Accessibility.Mac.cs`). Whoever says no still gets a crowd that follows the sound.
 
 **WebGL 2 with our own light.** three.js draws the scene, but none of its lights are used. More than a thousand people lit by dozens of moving lamps would be far too slow that way. Instead the lamps write into a few shared light fields that every surface reads (`src/render/lighting.ts`). GLSL was the safer choice than the younger WebGPU path, because every effect here is written by hand.
 
@@ -97,7 +101,7 @@ Listen to any record with the ears of the crowd: `node tools/hear.mjs track.mp3 
 
 ## Still open
 
-- The Mac: [MAC.md](MAC.md)
+- The Mac: hearing rekordbox alone, and the picture of rekordbox on the laptop in the booth, see [MAC.md](MAC.md)
 - Four decks. rekordbox has a four-deck layout, the helper reads two
 - Other controllers. Beside rekordbox the app does not care which controller is used, because it reads the window. Only the demo decks and the model in the booth are made for the DDJ-FLX4
 - Languages other than English in rekordbox. The helper finds the controls by their English help texts. Not tested with others

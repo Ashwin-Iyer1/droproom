@@ -1,6 +1,6 @@
 # FLX4 and rekordbox facts
 
-Found out by trying, in December 2026, on Windows 11 24H2 with rekordbox 7.3.0 ("2Deck Horizontal" layout, PC MASTER OUT on). rekordbox is a JUCE app. What of this is true on a Mac is still open: see [../MAC.md](../MAC.md).
+Found out by trying, in December 2026, on Windows 11 24H2 with rekordbox 7.3.0 ("2Deck Horizontal" layout, PC MASTER OUT on). rekordbox is a JUCE app. A Mac shows the same controls in another way: [On a Mac](#on-a-mac).
 
 ## What works and what does not
 | Path | Result |
@@ -21,7 +21,8 @@ Sliders (RangeValue pattern):
 - `Channel Fader:` 0..100, `CROSSFADER:` -10..10
 - `COLOR Knob (Channel):` 0..1, 0.5 = off. This is the CFX knob. Channel 1 at x~1501, channel 2 at x~1656. Elements in that strip run S, 3, 1, 2, 4, M
 - `FX Level/Depth knob:` 0..1
-- EQ, channel fader and crossfader exist ONLY while the Mixer panel is visible (toggle `Show/Hide Mixer panel`). No TRIM slider exists.
+- `Trim knob:` -10..10. Not used
+- TRIM, EQ, channel fader and crossfader exist ONLY while the Mixer panel is visible (toggle `Show/Hide Mixer panel`)
 
 Text / edit elements:
 - title: width ~966, y~380, "Not Loaded." when the deck is empty; artist, BPM, key at y~406
