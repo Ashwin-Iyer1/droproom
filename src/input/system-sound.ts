@@ -9,6 +9,31 @@ export type SoundState = 'off' | 'asking' | 'ok' | 'denied' | 'unsupported';
 /** gives the blocks of a sound track together with the time they were played. Chrome and Electron have it, TypeScript does not know it yet */
 type SoundReader = new (init: { track: MediaStreamTrack; maxBufferSize: number }) => { readable: ReadableStream<AudioData> };
 
+/**
+ * WHEN DID A BLOCK BEGIN? The number of samples tells exactly how the blocks follow each other, their time stamps tell it in the long run. On a
+ * busy computer single stamps are up to 10 ms late, and the ears would hear 127 beats a minute instead of 126. No stamp is ever too early, so
+ * the earliest one of the last quarter of a second is right.
+ */
+export class SoundClock {
+  /** where the next block should begin, seconds */
+  private next = NaN;
+  private least = Infinity;
+  private heard = 0;
+
+  begin(stamp: number, seconds: number): number {
+    const late = stamp - this.next;
+    if (!(Math.abs(late) < 0.1)) { this.next = stamp; this.least = Infinity; this.heard = 0; } // the first block, or a pause in the sound
+    else if (late < 0) { this.next = stamp; this.least = 0; }
+    else this.least = Math.min(this.least, late);
+    this.heard += seconds;
+    // every stamp was late: some sound was lost, or this sound card is slower than it says
+    if (this.heard > 0.25) { if (this.least < Infinity) this.next += this.least; this.least = Infinity; this.heard = 0; }
+    const begin = this.next;
+    this.next += seconds;
+    return begin;
+  }
+}
+
 export class SystemSound {
   state: SoundState = 'off';
   /** loudest sample of the last second, 0..1 */
@@ -64,6 +89,7 @@ export class SystemSound {
 
   /** every block knows when it was played, so the lights fall on the beat although the sound needs a moment to get here */
   private async read(reader: ReadableStreamDefaultReader<AudioData>): Promise<void> {
+    const clock = new SoundClock();
     for (;;) {
       const { value: block, done } = await reader.read();
       if (done) return;
@@ -74,7 +100,7 @@ export class SystemSound {
       const played = block.timestamp / 1e6;
       block.close();
       // a time that cannot be right comes from another clock: then the last sample was played just now
-      this.take(pcm, rate, now - played >= 0 && now - played < 3 ? played : now - length / rate);
+      this.take(pcm, rate, clock.begin(now - played >= 0 && now - played < 3 ? played : now - length / rate, length / rate));
     }
   }
 
