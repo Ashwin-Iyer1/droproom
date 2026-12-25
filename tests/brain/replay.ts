@@ -6,6 +6,7 @@
 import type { AudioEngine, AudioFeatures, AudioOnset } from '../../src/core/audio-types';
 import type { TrackMsg } from '../../src/core/bridge-protocol';
 import { ShowBrain } from '../../src/brain/brain';
+import { Flx4Decoder } from '../../src/input/flx4';
 
 type Frame = [now: number, dt: number, beat: number, bpm: number, beatConfidence: number, bassPresence: number, kickPresence: number, level: number, silent: number, clockBeat: number, dominant: number,
   p0: number, r0: number, p1: number, r1: number, crossfader: number, scratch: number, riser: number, hint: number | null, kick: number, repeat?: number, downbeatConfidence?: number, fxOn?: number | null];
@@ -15,6 +16,8 @@ export interface Trace {
   tracks: Array<{ at: number; deck: 0 | 1 } & Pick<TrackMsg, 'beats' | 'perBeat' | 'phrases' | 'durationSec' | 'env'>>;
   /** missing in old traces: then the kicks are taken from their envelope */
   onsets?: Array<[time: number, type: AudioOnset['type'], strength: number]>;
+  /** a Mac only: what the FLX4 sent. Decks, fader and EQ are in `reads` already */
+  midi?: Array<[time: number, status: number, data1: number, data2: number]>;
   raw: Array<Record<string, unknown>>;
   mixer: { crossfader: number; fxDepth: number; fxOn: boolean | null };
 }
@@ -37,16 +40,18 @@ export interface Replay { brain: ShowBrain; frame: Frame; time: number }
 
 /**
  * calls `each` after every frame with the events of that frame. `delay` = what the show believes at first about the delay of the sound, seconds.
- * `soundOnly` = as if rekordbox could not be read, like on a Mac
+ * `soundOnly` = as if rekordbox could not be read. `slowDisplay` = the trace comes from a Mac
  */
-export function replay(trace: Trace, each: (r: Replay, events: ReturnType<ShowBrain['update']>) => void, delay = 0.09, soundOnly = false): ShowBrain {
+export function replay(trace: Trace, each: (r: Replay, events: ReturnType<ShowBrain['update']>) => void, delay = 0.09, soundOnly = false, slowDisplay = false): ShowBrain {
   const audio = new RecordedAudio(), brain = new ShowBrain(audio), names = [0, 0];
   const title = (i: number): string => `deck ${i + 1} track ${names[i]}`;
   brain.decksKnown = !soundOnly;
   brain.soundDelay.start(delay);
+  for (const d of brain.decks) d.slowDisplay = slowDisplay;
+  const flx4 = new Flx4Decoder();
   trace.raw.forEach((raw, i) => brain.decks[i].apply({ ...raw, title: title(i) } as never, trace.frames[0][0] - 1));
   Object.assign(brain.mixer, trace.mixer);
-  let nextRead = 0, nextTrack = 0, nextOnset = 0, lastKick = 0;
+  let nextRead = 0, nextMidi = 0, nextTrack = 0, nextOnset = 0, lastKick = 0;
   const start = trace.frames[0][0];
   const takeTracks = (until: number): void => {
     for (; nextTrack < trace.tracks.length && trace.tracks[nextTrack].at <= until; nextTrack++) {
@@ -63,6 +68,10 @@ export function replay(trace: Trace, each: (r: Replay, events: ReturnType<ShowBr
       brain.decks[i].apply({ ...delta, ...(newTitle ? { title: title(i) } : {}) } as never, t);
     }
     takeTracks(now);
+    if (trace.midi) for (; nextMidi < trace.midi.length && trace.midi[nextMidi][0] <= now; nextMidi++) {
+      const [time, ...data] = trace.midi[nextMidi], c = flx4.decode(data);
+      if (c && c.kind !== 'deck' && 'deck' in c) brain.decks[c.deck].controller(c, time);
+    }
     const f = audio.f;
     f.beat = frame[2]; f.bpm = frame[3]; f.beatConfidence = frame[4]; f.bassPresence = frame[5]; f.kickPresence = frame[6]; f.level = frame[7]; f.silent = frame[8] === 1;
     f.scratch = frame[16]; f.riser = frame[17]; f.kick = frame[19]; f.repeat = frame[20] ?? 0; f.downbeatConfidence = frame[21] ?? 0.7; f.bass = f.bassPresence * (0.4 + 0.6 * f.kick);

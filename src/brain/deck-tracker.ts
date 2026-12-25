@@ -4,6 +4,7 @@
 import type { DeckState, LoopButton } from '../core/types';
 import { pastCrossfader } from '../core/crossfader';
 import type { RbDeckDelta, TrackMsg } from '../core/bridge-protocol';
+import { loopButton, type Flx4Control } from '../input/flx4';
 import { Hands } from './hands';
 import { LoopWatch } from './loops';
 import { ExactMotion, LabelMotion, type DeckJump, type Motion } from './motion';
@@ -75,6 +76,16 @@ export class DeckTracker {
       this.use(this.labels);
       this.labels.read(delta.elapsed, time - (delta.elapsedAge ?? 0) / 1000, this.tempo);
     }
+  }
+  /** what the FLX4 itself says about this deck, where it can be heard beside rekordbox */
+  controller(c: Flx4Control, now: number): void {
+    const loop = loopButton(c);
+    if (loop) this.loopPressed(loop, now);
+    if (c.kind === 'deck') this.apply(c.delta, now);
+    else if (c.kind === 'jogTouch') this.hands.touch(c.down, this.playing);
+    else if (c.kind === 'jog') this.hands.turn(c.ticks, c.top);
+    else if (c.kind === 'pad' && c.down && !c.shift) this.hands.pad(c.bank, c.pad);
+    else if (c.kind === 'button' && c.name === 'cue' && c.down) this.hands.place();
   }
   private use(m: Motion): void { if (this.motion !== m) { m.reset(); this.motion = m; } }
 

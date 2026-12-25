@@ -16,7 +16,7 @@ import { StageRuntime } from './core/runtime';
 import { createQuality, QUALITY_PRESETS } from './core/show-state';
 import { BridgeClient } from './input/bridge-client';
 import { BuiltInDecks } from './input/built-in-decks';
-import { Flx4Decoder, loopButton, type Flx4Control } from './input/flx4';
+import { Flx4Decoder, type Flx4Control } from './input/flx4';
 import { KnobMerge, type WindowValues } from './input/knob-merge';
 import { SystemSound } from './input/system-sound';
 import { WebMidi } from './input/web-midi';
@@ -83,16 +83,8 @@ let effectSeen = false;
 function mirror(c: Flx4Control): void {
   const now = performance.now() / 1000;
   knobs.controller(c, now);
-  if (c.kind === 'deck') brain.decks[c.deck].apply(c.delta, now);
+  if ('deck' in c) brain.decks[c.deck].controller(c, now);
   if (c.kind === 'fx' && c.down && !effectSeen) brain.mixer.fxOn = !brain.mixer.fxOn;
-  if ('deck' in c) {
-    const d = brain.decks[c.deck], loop = loopButton(c);
-    if (loop) d.loopPressed(loop, now);
-    if (c.kind === 'jogTouch') d.hands.touch(c.down, d.playing);
-    else if (c.kind === 'jog') d.hands.turn(c.ticks, c.top);
-    else if (c.kind === 'pad' && c.down && !c.shift) d.hands.pad(c.bank, c.pad);
-    else if (c.kind === 'button' && c.name === 'cue' && c.down) d.hands.place();
-  }
   if (c.kind !== 'mixer') return;
   if (c.crossfader !== undefined) brain.mixer.crossfader = c.crossfader;
   if (c.fxDepth !== undefined) brain.mixer.fxDepth = c.fxDepth;

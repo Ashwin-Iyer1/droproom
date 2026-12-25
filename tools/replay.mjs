@@ -3,7 +3,8 @@
  * What would the show brain do with a recorded set today? Prints the same lines as tools/live-log.mjs.
  *   node tools/replay.mjs trace.json [--from 140 --to 200] [--every 2]
  *   --beats 1   instead: every beat of the audible track, what the analysis expected and what was heard
- *   --sound 1   as if rekordbox could not be read: what a Mac would make of this set
+ *   --sound 1   as if rekordbox could not be read: what the sound alone makes of this set
+ *   --mac 1     the trace comes from a Mac: its sound is not late, and its time display is drawn ten times a second
  */
 import { createServer } from 'vite';
 import { readFileSync } from 'node:fs';
@@ -43,5 +44,5 @@ try {
       const d = s.decks.map((k, i) => { const t = brain.decks[i]; return `${k.playing ? '>' : '|'}${f(k.positionSec, 1)}s r${f(t.rate)} a${f(k.audible)} g${f(t.gridBeat(), 2)}`; }).join('  ');
       console.log(`${f(time, 1)}s  beat ${f(s.beat)}  bpm ${f(s.bpm)} conf ${f(s.beatConfidence)} lvl ${f(s.level)} bass ${f(s.bass)} nrg ${f(s.energy)} hype ${f(s.hype)} dropIn ${f(s.dropIn, 1)} cut ${f(s.bassCut)} filt ${f(s.filter)} conf? ${f(s.confusion)}   ${d}`);
     }
-  }, undefined, args.sound === 1);
+  }, args.mac ? 0 : undefined, args.sound === 1, args.mac === 1);
 } finally { await server.close(); }
