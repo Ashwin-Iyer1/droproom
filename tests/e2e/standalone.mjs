@@ -29,6 +29,8 @@ function pretend({ desktop }) {
   navigator.mediaDevices.getDisplayMedia = async (wish) => {
     fake.wish = wish;
     if (fake.sound === 'denied') throw new DOMException('Permission denied', 'NotAllowedError');
+    // macOS shows its question, and the DJ takes a moment to read it
+    if (fake.sound === 'asks') await new Promise((r) => setTimeout(r, 4000));
     const context = new AudioContext({ sampleRate: 48000 }), out = context.createMediaStreamDestination();
     const track = await context.decodeAudioData(await (await fetch('./assets/demo/demo.ogg')).arrayBuffer());
     // a short version of the track: 24 beats of groove, 8 of breakdown, the last 16 of the build-up, then the drop
@@ -136,6 +138,23 @@ try {
   await doors.click();
   await mac.waitForFunction(() => window.__droproom.brain.state.level > 0.05, null, { timeout: 15000 }).catch(() => {});
   check('once allowed, the next try works', await brain('s.level > 0.05') && await notice() === '');
+  await leave();
+
+  // while macOS asks
+  await mac.evaluate(() => { window.__fake.sound = 'asks'; window.__fake.stream = null; });
+  await doors.click();
+  await mac.waitForTimeout(2200);
+  check('while macOS asks, the DJ is told what for', (await notice()).startsWith('Allow Droproom') && (await lamps())[1] === 'off: Waiting for your permission.', `${await notice()} | ${(await lamps())[1]}`);
+  await mac.waitForFunction(() => document.querySelector('.notice').hidden && window.__droproom.brain.state.level > 0.05, null, { timeout: 15000 }).catch(() => {});
+  check('and after the answer it goes on', await notice() === '' && await brain('s.level > 0.05'));
+  await leave();
+  await mac.evaluate(() => { window.__fake.stream = null; });
+  await doors.click();
+  await mac.waitForTimeout(700);
+  await leave();
+  await mac.waitForFunction(() => window.__fake.stream !== null, null, { timeout: 8000 });
+  await mac.waitForTimeout(300);
+  check('an answer after the DJ has left is not used', await mac.evaluate(() => window.__fake.stream.getTracks().every((t) => t.readyState === 'ended')));
   }
 
   if (part !== 'mac') {

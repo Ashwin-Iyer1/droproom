@@ -287,7 +287,7 @@ function frame(at: number): void {
 const trouble = new Lasting(1.5);
 /** the one thing that stops the show from working, in words the user can act on */
 function problem(): string {
-  if (ears) return ears.state === 'denied' ? soundAdvice(desktop?.platform) : '';
+  if (ears) return ears.state === 'denied' ? soundAdvice(desktop?.platform) : ears.state === 'asking' ? 'Allow Droproom to hear your music, then the crowd wakes up.' : '';
   if (!bridge.connected) return 'The input helper stopped. It restarts by itself in a moment.';
   if (!status) return 'Waiting for the input helper.';
   const advice = rekordboxAdvice(status.rekordbox, settings.audioSource);

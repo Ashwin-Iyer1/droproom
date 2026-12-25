@@ -42,12 +42,24 @@ jobs:
         # a Windows machine without a graphics card draws too slowly to say anything
         continue-on-error: ${{ runner.os == 'Windows' }}
         run: node tests/e2e/start.mjs --exe release/Droproom/Droproom.${{ runner.os == 'Windows' && 'exe' || 'app' }} --shots shots/start --live 1
+      - name: Does the Mac version hear other programs?
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        run: |
+          system_profiler SPAudioDataType; csrutil status
+          # nobody sits here who could answer the question of macOS, so the answer is written down beforehand. Only on this throw-away machine
+          tcc="$HOME/Library/Application Support/com.apple.TCC/TCC.db"
+          sudo sqlite3 "$tcc" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags) VALUES ('kTCCServiceAudioCapture', 'club.droproom.app', 0, 2, 4, 1, 'UNUSED', 0);"
+          sudo sqlite3 "$tcc" "SELECT service, client, auth_value FROM access WHERE service LIKE '%Audio%' OR client LIKE '%droproom%';"
+          killall tccd || true
+          node tests/e2e/start.mjs --exe release/Droproom/Droproom.app --shots shots/beat --beat 1
       - name: Mac probe, without rekordbox and FLX4
         if: runner.os == 'macOS'
         run: |
           npm run mac:check || true
           swiftc -O tools/mac/probe.swift -o /tmp/probe
-          (/tmp/probe window --app Finder --watch 2 | head -40) || true
+          /tmp/probe window --app Finder --watch 2 > /tmp/finder.txt || true
+          grep '^#' /tmp/finder.txt || true
 
       - name: Package the app
         run: node tools/release.mjs --zip 1

@@ -301,6 +301,7 @@ export class Ui {
     set(c.rekordbox, 'off', desktop ? 'Play your set as usual. On this system the crowd follows the sound alone.' : listens ? 'The desktop app follows your decks. Here the crowd follows the sound alone.' : 'Needs the desktop app. Here you can play the demo set.');
     if (sound === 'ok') set(c.sound, peak > 0.002 ? 'ok' : 'off', peak > 0.002 ? 'Hearing your computer.' : 'Quiet. Play a track and the lamp lights up.');
     else if (sound === 'denied') set(c.sound, 'warn', soundAdvice(desktop?.platform));
+    else if (sound === 'asking') set(c.sound, 'off', 'Waiting for your permission.');
     else set(c.sound, 'off', listens ? 'Droproom starts to listen when you open the doors.' : 'Only the demo set can be heard here.');
     const words: Record<MidiState, ['ok' | 'warn' | 'off', string]> = {
       open: ['ok', desktop ? 'Connected.' : 'Connected directly. It plays the demo decks.'], missing: ['off', 'Not found. Check the USB cable.'], busy: ['warn', 'Found, but another program is using it.'],

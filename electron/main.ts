@@ -22,8 +22,11 @@ const devUrl = process.env.DROPROOM_DEV_URL;
 const testQuery = process.env.DROPROOM_TEST;
 /** tests leave the window where it is, except the one that looks at the first start */
 const mayMove = testQuery === undefined || testQuery.includes('place=1');
-// tests have their own settings, and they can run while the user has Droproom open
-if (testQuery !== undefined) app.setPath('userData', join(app.getPath('temp'), 'droproom-test'));
+// tests have their own settings and make no sound: they can run while the user has Droproom open, or is asleep
+if (testQuery !== undefined) {
+  app.setPath('userData', join(app.getPath('temp'), 'droproom-test'));
+  app.commandLine.appendSwitch('mute-audio');
+}
 
 // the page is served from its own address: files opened directly (file://) may not use fetch, workers or audio worklets
 const HOME = 'droproom://app/';

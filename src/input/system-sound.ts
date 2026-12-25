@@ -14,6 +14,8 @@ export class SystemSound {
   private context: AudioContext | null = null;
   /** app seconds = context seconds + offset. The block that needed the least time to get here tells it best */
   private offset = Infinity;
+  /** counts the starts and stops: an answer that comes after the DJ has left is not wanted any more */
+  private turn = 0;
 
   constructor(private readonly onAudio: (pcm: Float32Array, sampleRate: number, capturedAt: number) => void) {}
 
@@ -28,11 +30,13 @@ export class SystemSound {
     if (this.state === 'asking' || this.state === 'ok') return;
     if (!SystemSound.possible) { this.state = 'unsupported'; return; }
     this.state = 'asking';
+    const turn = ++this.turn;
     // the crowd of this app must not hear itself, and music is not a phone call
     const audio = { restrictOwnAudio: true, suppressLocalAudioPlayback: false, echoCancellation: false, noiseSuppression: false, autoGainControl: false };
     const wish = { video: true, audio, systemAudio: 'include', surfaceSwitching: 'exclude', selfBrowserSurface: 'exclude' } as DisplayMediaStreamOptions;
     try {
       const stream = await navigator.mediaDevices.getDisplayMedia(wish);
+      if (turn !== this.turn) { stream.getTracks().forEach((t) => t.stop()); return; }
       // a picture comes with every such stream, but only the sound is of interest
       stream.getVideoTracks().forEach((t) => { t.stop(); stream.removeTrack(t); });
       const [track] = stream.getAudioTracks();
@@ -42,6 +46,7 @@ export class SystemSound {
       await this.listen(stream);
       if (this.stream === stream) this.state = 'ok';
     } catch (error) {
+      if (turn !== this.turn) return;
       console.warn('[sound]', error);
       this.stop();
       this.state = 'denied';
@@ -69,6 +74,7 @@ export class SystemSound {
   }
 
   stop(): void {
+    this.turn++;
     this.stream?.getTracks().forEach((t) => { t.onended = null; t.stop(); });
     void this.context?.close();
     this.stream = this.context = null;
