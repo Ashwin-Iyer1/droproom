@@ -112,6 +112,17 @@ export class DspCore implements AudioEngine {
   private readonly flat = new Float32Array(8);
   private readonly volume = new Float32Array(8);
   private lastKickOnsetTime = -10;
+  /** low drums that do not sound like a clear kick, newest first */
+  private readonly soft = new Float64Array(32).fill(-100);
+  /** this record has such a kick: take what is there */
+  private softKicks = false;
+  /** clear kicks since the last soft one */
+  private clearKicks = 0;
+  /** a knock that is not a clear kick yet: its click or its deep part may still come */
+  private waitTime = 0;
+  private waitKnock = 0;
+  private waitDeep = 0;
+  private waitHops = 0;
 
   private readonly snareOdfHist = new Float32Array(ODF_HIST_LEN);
   private readonly hatOdfHist = new Float32Array(ODF_HIST_LEN);
@@ -418,6 +429,9 @@ export class DspCore implements AudioEngine {
     this.knockPeak = 0;
     this.flat.fill(0);
     this.volume.fill(0);
+    this.soft.fill(-100);
+    this.softKicks = false;
+    this.clearKicks = this.waitHops = 0;
     this.prevSnareLog = this.prevHatLog = 0;
     this.snareOdfHist.fill(0);
     this.hatOdfHist.fill(0);
@@ -761,6 +775,10 @@ export class DspCore implements AudioEngine {
     this.click[i & 7] = click;
     const knock = Math.max(this.punch[(i-1)&7], this.punch[(i-2)&7]);
     this.knockPeak = Math.max(knock, this.knockPeak * Math.exp(-this.hopSec / 2.8));
+    if (this.waitHops > 0 && --this.waitHops < 8 && sub > this.waitDeep && sub * gain > .035) {
+      this.waitHops = 0;
+      if (this.isSoftKick(this.waitTime)) { this.kick(t, this.waitTime, this.waitKnock); return; }
+    }
     const b = this.clock.sampleBeat(t - .013);
     const onGrid = Math.abs(b - Math.round(b)) < .075;
     // Do not block a new, slightly faster record after a hard cut.
@@ -776,14 +794,30 @@ export class DspCore implements AudioEngine {
       const a = this.flat[(i-j)&7], b = this.flat[(i-j+1)&7];
       spread = Math.max(spread, Math.min(a,b), a*.6);
     }
-    if (spread < .405 && !(this.clock.regular(t) && onGrid && spread > .28)) return;
     const edge = Math.max(this.click[(i-2)&7], this.click[(i-3)&7], this.click[(i-4)&7]);
     const body = Math.max(sub, this.deep[(i-1)&7]);
     if (off &&
         (knock < this.knockPeak * .98 || edge < .2 * knock)) return;
-    if (edge < .055 * knock || body < .16 * knock || body > 1.55 * knock || body * gain < .035) return;
+    const time = Math.max(0, t - .013), deep = body >= .16 * knock && body * gain >= .035;
+    if (!deep || edge < .055 * knock || body > 1.55 * knock || (spread < .405 && !(this.clock.regular(t) && onGrid && spread > .28))) {
+      if (this.waitHops === 0) {
+        this.waitTime = time;
+        this.waitKnock = knock;
+        // where no deep part was heard yet, it has to rise above the bass of the moment before, unless that bass steps aside for the drum
+        const before = Math.max(this.deep[(i-5)&7], this.deep[(i-6)&7], this.deep[(i-7)&7]);
+        this.waitDeep = Math.max(.3 * knock, deep || body < .5 * before ? 0 : 1.25 * before);
+        this.waitHops = 12;
+      }
+      return;
+    }
+    // the same hit may have knocked a few hops before its click was clear
+    const first = this.waitHops > 0 ? this.waitTime : time;
+    this.waitHops = 0;
+    if (++this.clearKicks >= 8) this.softKicks = false;
+    this.kick(t, first, knock);
+  }
 
-    const time = Math.max(0, t - .013);
+  private kick(t: number, time: number, knock: number): void {
     this.lastKickOnsetTime = t;
     this.kickEnv = 1;
     this.emit('kick', time, Math.min(1, 1.15 * knock / this.knockPeak));
@@ -791,6 +825,45 @@ export class DspCore implements AudioEngine {
     this.recentKickTs[this.recentKickWrite] = time;
     this.recentKickWrite = (this.recentKickWrite + 1) & (SNARE_RING_LEN - 1);
     this.recentKickCount = Math.min(SNARE_RING_LEN, this.recentKickCount + 1);
+  }
+
+  private onBeat(time: number): boolean {
+    const b = this.clock.sampleBeat(time);
+    return Math.abs(b - Math.round(b)) < .075;
+  }
+
+  /**
+   * Some records have a round kick: without a click, or with a deep part that comes late. At its first moment it cannot be told from a
+   * tom, a plucked bass or a snare. Patience tells it: a low drum that has been playing on nearly every beat is the kick of this record.
+   * And when nobody knows the beat, a low drum that has been playing all along is the best guess.
+   */
+  private isSoftKick(time: number): boolean {
+    const s = this.soft, clock = this.clock;
+    if (time - s[0] < .155) return false;
+    s.copyWithin(1, 0, s.length - 1);
+    s[0] = time;
+    if (time - this.lastKickOnsetTime > 30) this.softKicks = false;
+    const known = clock.beatConfidence > .4;
+    if (known && !this.onBeat(time)) return false;
+    if (!this.softKicks) {
+      let n = 0;
+      if (known) {
+        const since = time - 15.5 * clock.beatPeriod;
+        for (let j = 0; j < s.length && s[j] > since; j++) if (this.onBeat(s[j])) n++;
+        if (n < 8) return false;
+        for (let j = 0; j < this.recentKickCount; j++) if (this.recentKickTs[j] > since && this.onBeat(this.recentKickTs[j])) n++;
+        if (n < 14) return false;
+      } else {
+        while (n < s.length && time - s[n] < 8) n++;
+        if (n < 8 || time - s[n - 1] < 6) return false;
+        // the clock may look back at the ones it has missed since the last kick
+        const last = this.recentKickCount ? this.recentKickTs[(this.recentKickWrite - 1) & (SNARE_RING_LEN - 1)] : -100;
+        for (let j = n - 1; j > 0; j--) if (s[j] > last) clock.onKick(s[j]);
+      }
+      this.softKicks = true;
+    }
+    this.clearKicks = 0;
+    return true;
   }
 
   private emit(type: AudioOnset['type'], time: number, strength: number): void {

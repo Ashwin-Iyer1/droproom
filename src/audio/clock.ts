@@ -3,6 +3,8 @@ import type { ClockHint } from '../core/audio-types';
 const MIN_PERIOD = 60 / 190;
 const MAX_PERIOD = 60 / 75;
 const wrap = (x: number) => x - Math.round(x);
+/** what a rhythm can be mistaken for: every other kick, dotted kicks, kicks in threes ... */
+const MISTAKES = [1/2, 2, 2/3, 3/2, 3/4, 4/3, 4/5, 5/4];
 
 /** Keep phase in capture time. Display frames extrapolate from this anchor. */
 export class MusicalClock {
@@ -16,6 +18,14 @@ export class MusicalClock {
   private lastSearch = -100;
   private regularUntil = -100;
   private fitSince = -100;
+  /** the beat of the evening so far, and how much it is trusted (confirming kicks, 0..48) */
+  private home = 0;
+  private trust = 0;
+  /** another idea of the beat, and by how much it has been better lately */
+  private rival = 0;
+  private lead = 0;
+  /** searches in a row that heard the kicks somewhere else than the beat */
+  private misfit = 0;
   beatConfidence = 0;
   downbeatConfidence = 0;
 
@@ -53,7 +63,9 @@ export class MusicalClock {
     }
     this.anchor = h.time;
     this.hint = h;
-    this.period = p;
+    // when the hints end, this is still the best idea of the beat
+    this.period = this.home = p;
+    this.trust = 16;
     this.beatConfidence = Math.min(1, .8 * h.confidence + Math.min(this.matches, 3) * .065);
     this.downbeatConfidence = Math.min(1, .95 * h.confidence);
   }
@@ -126,6 +138,19 @@ export class MusicalClock {
         }
         if (residual < .0055 || n === 4) break;
       }
+      const q = this.home ? fit / this.home : 0;
+      if (Math.abs(q - 1) < .02) {
+        this.trust = Math.min(48, this.trust + 1);
+        this.home += (fit - this.home) * Math.min(.5, n / 20);
+        // four kicks alone are a bit unsure
+        if (this.trust > 8 && n < 10) fit += (this.home - fit) * (1 - n / 10);
+      } else if (this.trust > 8 && MISTAKES.some(m => Math.abs(q / m - 1) < .02)) {
+        this.trust -= 3;
+        return;
+      } else {
+        this.home = fit;
+        this.trust = 1;
+      }
       const cut = !this.period || Math.abs(this.period - fit) > .02 || Math.abs(err) > .18;
       this.period = fit;
       this.anchor = t + offset;
@@ -172,6 +197,53 @@ export class MusicalClock {
     }
   }
 
+  /** repeated bar pairs of kicks tell the period with an accuracy below a millisecond */
+  private refine(p: number, since: number): number {
+    const k = this.kicks;
+    let sum = 0, count = 0;
+    for (let i = 0; i < k.length && k[i] >= since; i++) {
+      for (let j = i+1; j < k.length && k[j] >= since; j++) {
+        const gap = k[i] - k[j];
+        const beats = Math.round(gap / (4*p))*4;
+        if (beats && Math.abs(gap - beats*p) < .022) { sum += gap; count += beats; }
+      }
+    }
+    return count ? sum/count : p;
+  }
+
+  /** how well kick accents and snare backbeats agree with a bar that begins at `origin` */
+  private fits(origin: number, p: number, since: number): number {
+    const k = this.kicks, s = this.snares;
+    let quality = 0;
+    for (let j = 0; j < k.length && k[j] >= since; j++) {
+      const b = (k[j] - origin)/p;
+      if (Math.abs(wrap(b)) < .065) quality += (Math.round(b)&3) === 0 ? 2 : 1;
+    }
+    for (let j = 0; j < s.length && s[j] >= since; j++) {
+      const b = (s[j] - origin)/p;
+      if (Math.abs(wrap(b)) < .065) quality += (Math.round(b)&1) ? .85 : .1;
+    }
+    return quality;
+  }
+
+  private kicksOn(beat: number, p: number, since: number): number {
+    const k = this.kicks;
+    let n = 0;
+    for (let j = 0; j < k.length && k[j] >= since; j++) if (Math.abs(wrap((k[j] - beat)/p)) < .065) n++;
+    return n;
+  }
+
+  /** the kick that explains the others best as the first beat of a bar */
+  private downbeat(p: number, since: number): number {
+    const k = this.kicks;
+    let origin = k[0], most = -1;
+    for (let i = 0; i < k.length && k[i] >= since; i++) {
+      const quality = this.fits(k[i], p, since);
+      if (quality > most) { most = quality; origin = k[i]; }
+    }
+    return origin;
+  }
+
   private search(t: number): void {
     const since = t - 8;
     this.votes.fill(0);
@@ -188,36 +260,46 @@ export class MusicalClock {
     }
     if (score < 5) return;
     let p = best / 1000;
-    // Use repeated bar pairs for sub-ms accuracy.
-    let sum = 0, count = 0;
-    const k = this.kicks;
-    for (let i = 0; i < k.length && k[i] >= since; i++) {
-      for (let j = i+1; j < k.length && k[j] >= since; j++) {
-        const gap = k[i] - k[j];
-        const beats = Math.round(gap / (4*p))*4;
-        if (beats && Math.abs(gap - beats*p) < .022) { sum += gap; count += beats; }
+    if (this.home && this.period) {
+      // a new idea has to be clearly better than the beat that has been right until now
+      const h = this.home * 1000, same = Math.abs(best / h - 1) < .015;
+      let known = 0, near = 0;
+      for (let m = Math.max(316, Math.round(h * .985)); m <= Math.min(800, h * 1.015); m++) if (this.votes[m] > known) { known = this.votes[m]; near = m; }
+      if (same) {
+        this.trust = Math.min(48, this.trust + 1);
+        this.lead = Math.max(0, this.lead - .5);
+      } else {
+        if (known < score * .6) this.trust -= 2;
+        // the first idea may have been wrong: the one that is better most of the time wins
+        if (Math.abs(p / this.rival - 1) > .015) { this.rival = p; this.lead = 0; }
+        this.lead += Math.min(1, score / Math.max(1, known) - 1);
+        if (this.lead > 5) this.trust = this.lead = 0;
       }
+      if (this.trust > 8) {
+        if (known < 5) return;
+        this.home += (this.refine(near / 1000, since) - this.home) * .5;
+        this.beat = this.sampleBeat(t);
+        this.anchor = t;
+        this.period = this.home;
+        this.beatConfidence = Math.max(this.beatConfidence, Math.min(.9, .35 + known*.02));
+        // hardly a kick is on the beat any more, but many agree on another place: a jump in the track, or a wrong start
+        const other = this.downbeat(this.period, since), here = t + (Math.round(this.beat) - this.beat) * this.period;
+        this.misfit = this.kicksOn(here, this.period, since) <= 1 && this.kicksOn(other, this.period, since) >= 6 ? this.misfit + 1 : 0;
+        if (this.misfit < 4) return;
+        this.misfit = 0;
+        this.beat = Math.round(this.sampleBeat(other) / 4) * 4;
+        this.anchor = other;
+        this.downbeatConfidence = .35;
+        return;
+      }
+      if (!same) this.trust = 0;
     }
-    if (count) p = sum/count;
-
-    // Choose a downbeat that explains both kick accents and snare backbeats.
-    let origin = k[0], most = -1;
-    for (let i = 0; i < k.length && k[i] >= since; i++) {
-      let quality = 0;
-      for (let j = 0; j < k.length && k[j] >= since; j++) {
-        const b = (k[j] - k[i])/p;
-        if (Math.abs(wrap(b)) < .065) quality += (Math.round(b)&3) === 0 ? 2 : 1;
-      }
-      for (let j = 0; j < this.snares.length && this.snares[j] >= since; j++) {
-        const b = (this.snares[j] - k[i])/p;
-        if (Math.abs(wrap(b)) < .065) quality += (Math.round(b)&1) ? .85 : .1;
-      }
-      if (quality > most) { most = quality; origin = k[i]; }
-    }
+    p = this.refine(p, since);
+    const origin = this.downbeat(p, since);
     const prev = this.sampleBeat(origin);
     this.beat = Math.round(prev/4)*4;
     this.anchor = origin;
-    this.period = p;
+    this.period = this.home = p;
     this.beatConfidence = Math.min(.9, .35 + score*.02);
     this.downbeatConfidence = .35;
   }

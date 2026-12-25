@@ -72,6 +72,23 @@ They are listed with their tests in [ARCHITECTURE.md](ARCHITECTURE.md#what-two-r
 
 The page finds the beat, build-ups, breakdowns and drops by listening. It was tried with the two demo tracks (every part found, drops exact) and with a recorded real set, where it found four of six drops at the right moment. It cannot know a drop in advance. One lesson: after a drop, the memory of the build-up has to be forgotten at once, or the show falls back into a breakdown a few beats later (`src/brain/narrator.ts`, test in `tests/brain/ears.test.ts`).
 
+**The beat, tried with 44 real records.** They are free releases of netlabels from the [Internet Archive](https://archive.org/details/netlabels). The true tempo came from the repetitions in the whole record, measured with a separate program. The share of the time, after the first ten seconds, in which the tempo was right within 1%:
+
+| | Records | First version | Now |
+|---|---|---|---|
+| House, techno, minimal, trance, disco | 33 | 94%, the worst 52% | 98%, the worst 86% |
+| Hip-hop | 2 | 75% | 98% |
+| Dubstep | 2 | 80% | 92% |
+| Drum & bass | 4 | 51%, and 32% at half the tempo or double | 16%, and 67% at half the tempo or double: it stays with one of them now |
+| Cumbia and electropop without a steady drum | 3 | 10% | 13% |
+
+Two things were learned from the records that went wrong:
+
+- **Some kicks have no click.** The analysis knows a kick by its short, broad click, because that tells it from toms, voices and plucked basses. One record in 24 has a round kick instead, and the crowd stood still for three minutes. Now a low drum that has been playing on nearly every beat counts as the kick of this record, whatever it sounds like (`isSoftKick` in `src/audio/dsp-core.ts`). This helps beside rekordbox, too: with the known beat of 28 of these records, about 870 more kicks were heard on the beat and 11 elsewhere.
+- **A fill is not a new tempo.** Four even kicks on dotted notes look like 168 BPM in a record of 126. The clock now remembers the tempo of the evening and wants better reasons to leave it (`home`, `trust` and `rival` in `src/audio/clock.ts`).
+
+Listen to any record with the ears of the crowd: `node tools/hear.mjs track.mp3 --bpm 126`. Tests: `tests/audio/dsp-core.test.ts`.
+
 ## Still open
 
 - The Mac: [MAC.md](MAC.md)

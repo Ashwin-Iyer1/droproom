@@ -19,6 +19,9 @@ export class ShowClock {
   private phraseStart: number | null = null;
   private skipped = 0;
 
+  /** the music that was heard belongs to another evening */
+  forget(): void { this.bpm = this.confidence = 0; }
+
   /** whole beats the counter was moved forward by since the last call. They were not played, so they are not beats of the music */
   takeSkipped(): number { const n = this.skipped; this.skipped = 0; return n; }
   private skip(beats: number): void { this.beat += beats; this.skipped += beats; }

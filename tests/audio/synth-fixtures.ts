@@ -570,3 +570,33 @@ export function makeSilenceFixture(durationSec = 3, sr = 48000): SynthFixture {
     dropTimes: [],
   };
 }
+
+/** A round kick without any click over a bass that never stops, and quiet hats: the beat of tests/e2e/start.mjs. No clear kick in it. */
+export function makeRoundKickFixture(bpm = 124, durationSec = 20, sr = 48000): SynthFixture {
+  const frames = Math.floor(durationSec * sr), pcm = new Float32Array(frames * 2), beatTimes: number[] = [], rng = mulberry32(5);
+  for (let b = 0; (b * 60) / bpm < durationSec; b++) beatTimes.push((b * 60) / bpm);
+  for (let f = 0; f < frames; f++) {
+    const beat = ((f / sr) * bpm) / 60, t = ((beat % 1) * 60) / bpm, off = (((beat + 0.5) % 1) * 60) / bpm;
+    const kick = Math.sin(2 * Math.PI * (50 * t + 12 * (1 - Math.exp(-t * 30)))) * Math.exp(-t * 9);
+    const bass = Math.sin(2 * Math.PI * 55 * t) * Math.min(1, t * 8) * 0.35, hat = (rng() * 2 - 1) * Math.exp(-off * 60) * 0.25;
+    pcm[f * 2] = pcm[f * 2 + 1] = Math.max(-1, Math.min(1, kick * 0.8 + bass + hat)) * 0.79;
+  }
+  return { name: `round_kick_${bpm}`, sampleRate: sr, pcm, durationSec, expectedBpm: bpm, beatTimes, kickTimes: beatTimes };
+}
+
+/** A groove, then kicks on every `step` beats for `length` seconds, then the groove again. The hats and the clap go on all the time. */
+export function makeKickPatternFixture(bpm: number, step: number, from = 20, length = 8, durationSec = 40, sr = 48000): SynthFixture {
+  const pcm = new Float32Array(Math.floor(durationSec * sr) * 2), beatSec = 60 / bpm, kick = synthKickShot(sr), snare = synthSnareShot(sr), hat = synthHatShot(sr, true);
+  const beatTimes: number[] = [], kickTimes: number[] = [], start = Math.ceil(from / beatSec / 4) * 4, end = start + Math.round(length / beatSec / 4) * 4;
+  for (let b = 0; b * beatSec < durationSec; b++) {
+    beatTimes.push(b * beatSec);
+    if (b < start || b >= end) kickTimes.push(b * beatSec);
+    if (b % 2 === 1) addMonoToStereo(pcm, Math.round(b * beatSec * sr), snare, 0.42);
+    addMonoToStereo(pcm, Math.round((b + 0.5) * beatSec * sr), hat, 0.3);
+  }
+  for (let b = start; b < end; b += step) kickTimes.push(b * beatSec);
+  kickTimes.sort((a, b) => a - b);
+  for (const t of kickTimes) addMonoToStereo(pcm, Math.round(t * sr), kick, 0.76);
+  for (let i = 0; i < pcm.length; i++) pcm[i] = Math.tanh(pcm[i] * 0.85);
+  return { name: `kicks_every_${step}`, sampleRate: sr, pcm, durationSec, expectedBpm: bpm, beatTimes, kickTimes };
+}

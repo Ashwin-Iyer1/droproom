@@ -144,6 +144,7 @@ try {
   await mac.evaluate(() => { window.__fake.sound = 'asks'; window.__fake.stream = null; });
   await doors.click();
   await mac.waitForTimeout(2200);
+  check('the tempo of the last set is forgotten', await brain('s.bpm') === 0 && !(await mac.evaluate(() => document.querySelector('#ui').innerText.includes('BPM'))), await brain('s.bpm'));
   check('while macOS asks, the DJ is told what for', (await notice()).startsWith('Allow Droproom') && (await lamps())[1] === 'off: Waiting for your permission.', `${await notice()} | ${(await lamps())[1]}`);
   await mac.waitForFunction(() => document.querySelector('.notice').hidden && window.__droproom.brain.state.level > 0.05, null, { timeout: 15000 }).catch(() => {});
   check('and after the answer it goes on', await notice() === '' && await brain('s.level > 0.05'));

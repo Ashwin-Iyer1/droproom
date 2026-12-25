@@ -23,7 +23,7 @@ Without the helper (Mac, browser) the page listens by itself: `input/system-soun
 |---|---|
 | `bridge/` | The input helper, C#. Reads the rekordbox window about 25 times per second, captures the sound of rekordbox only, finds the beat grid and phrases of the loaded tracks in rekordbox's analysis files. Holds the FLX4's MIDI port only while rekordbox is not running. Protocol: [PROTOCOL.md](PROTOCOL.md) |
 | `electron/` | The window, the helper as a child process (restarted when it stops or hangs), the picture of the rekordbox window |
-| `src/audio/` | Beat tracking and sound analysis |
+| `src/audio/` | Beat tracking and sound analysis. `dsp-core.ts` finds drums, bass and risers, `clock.ts` the tempo and the beat |
 | `src/brain/` | Turns decks and sound into the story of the night. The only place that makes decisions |
 | `src/input/` | Connection to the helper, or sound and MIDI without it; the FLX4's messages; the two built-in decks with their auto DJ |
 | `src/lights/`, `src/fx/`, `src/ledwall/`, `src/venue/`, `src/booth/`, `src/crowd/` | One visual module each |

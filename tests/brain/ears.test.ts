@@ -8,13 +8,14 @@ import type { Section, ShowEvent } from '../../src/core/types';
 import { DspCore } from '../../src/audio/dsp-core';
 import { ShowBrain } from '../../src/brain/brain';
 import { decodeToF32, demoFile, demoInfo, hasFfmpeg } from '../audio/decode';
+import { makeRoundKickFixture } from '../audio/synth-fixtures';
 
 interface Demo { audioFile: string; bpm: number; totalBeats: number; sections: Array<{ startBeat: number; endBeat: number; kind: Section }> }
 interface Night { brain: ShowBrain; events: Array<ShowEvent & { trackBeat: number }>; /** the section at every quarter beat of the track */ story: Section[]; at(beat: number): Section }
 
 /** plays beats [from, to) of a track. The sound is heard 20 ms late, 60 pictures per second */
-function listen(demo: Demo, from = 0, to = demo.totalBeats): Night {
-  const pcm = decodeToF32(demoFile(demo.audioFile)), core = new DspCore(), rate = 48000, block = 480, late = 0.02;
+function listen(demo: Pick<Demo, 'bpm' | 'totalBeats'>, pcm: Float32Array, from = 0, to = demo.totalBeats): Night {
+  const core = new DspCore(), rate = 48000, block = 480, late = 0.02;
   const brain = new ShowBrain(core as unknown as AudioEngine);
   const start = Math.round((from * 60 * rate) / demo.bpm), end = Math.min(pcm.length / 2, (to * 60 * rate) / demo.bpm);
   const events: Night['events'] = [], story: Section[] = [];
@@ -32,7 +33,7 @@ function listen(demo: Demo, from = 0, to = demo.totalBeats): Night {
 describe.skipIf(!hasFfmpeg)('sound alone, no rekordbox', () => {
   for (const file of ['demo.json', 'demo2.json']) {
     it(`tells the story of ${file}`, { timeout: 30000 }, () => {
-      const demo = demoInfo<Demo>(file), night = listen(demo);
+      const demo = demoInfo<Demo>(file), night = listen(demo, decodeToF32(demoFile(demo.audioFile)));
       // STORY=1 npx vitest run tests/brain/ears.test.ts --silent=false
       if (process.env.STORY) { const runs: string[] = []; night.story.forEach((s, i) => { if (s !== night.story[i - 1]) runs.push(`${i / 4} ${s}`); }); console.log(file, demo.sections.map((s) => `${s.startBeat} ${s.kind}`).join(', '), '\n  heard:', runs.join(', '), '\n  drops:', night.events.filter((e) => e.type === 'drop').map((e) => `${e.trackBeat.toFixed(2)} (${e.strength.toFixed(2)})`).join(', ')); }
       const drops = demo.sections.filter((s) => s.kind === 'drop').map((s) => s.startBeat), heard = night.events.filter((e) => e.type === 'drop');
@@ -48,4 +49,11 @@ describe.skipIf(!hasFfmpeg)('sound alone, no rekordbox', () => {
       expect(night.events.filter((e) => e.type === 'fakeout')).toHaveLength(0);
     });
   }
+});
+
+it('dances to a record with a round kick, too', () => {
+  const fx = makeRoundKickFixture(124, 24), night = listen({ bpm: 124, totalBeats: 48 }, fx.pcm);
+  expect(Math.abs(night.brain.state.bpm - 124)).toBeLessThan(0.3);
+  expect(night.brain.state.beatConfidence).toBeGreaterThan(0.5);
+  expect(night.at(47)).toBe('groove');
 });

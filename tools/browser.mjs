@@ -2,7 +2,11 @@
 import { chromium } from 'playwright-core';
 
 const GRAPHICS = { win32: 'd3d11', darwin: 'metal', linux: 'vulkan' };
-export function openBrowser(...more) {
+export async function openBrowser(...more) {
   const args = ['--force_high_performance_gpu', `--use-angle=${GRAPHICS[process.platform] ?? 'default'}`, '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--mute-audio', ...more];
-  return chromium.launch({ channel: 'chrome', headless: true, args });
+  // when several start at the same moment, one of them sometimes ends at once
+  for (let tries = 3; ; tries--) {
+    try { return await chromium.launch({ channel: 'chrome', headless: true, args }); }
+    catch (error) { if (tries === 1) throw error; await new Promise((r) => setTimeout(r, 1500)); }
+  }
 }

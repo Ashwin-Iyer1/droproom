@@ -59,6 +59,7 @@ node tools/sound-levels.mjs --from 150                                          
 node tools/live-log.mjs --seconds 60 --trace set.json                                        what the club would do with the set that plays in rekordbox (Windows)
 node tools/replay.mjs set.json                                                               what today's brain does with that recorded set, in a second
 node tools/replay.mjs set.json --sound 1                                                     the same without rekordbox's data: what a Mac makes of it
+node tools/hear.mjs track.mp3 --bpm 126                                                      what the crowd hears in a record: tempo, kicks, parts, drops (needs ffmpeg)
 ```
 
 Pictures and measurements use the real graphics card in a Chrome without a window.
@@ -88,7 +89,7 @@ gh run watch
 gh run download --name droproom-macOS
 ```
 
-The run does the type check, the unit tests, a start test with pictures, and uploads the finished zip for 14 days. It only runs when you ask for it: in a private repository GitHub counts the minutes against a free monthly allowance ([prices](https://docs.github.com/en/billing/reference/actions-runner-pricing)), and a Mac costs about six times as much as Windows. For public repositories it is free.
+The run does the type check, the unit tests, a start test with pictures, and uploads the finished zip for 14 days. On the Mac it also answers macOS's question about the sound, first with no and then with yes, and checks that the crowd hears a beat from another program (`.github/press.swift` presses the button). It only runs when you ask for it: in a private repository GitHub counts the minutes against a free monthly allowance ([prices](https://docs.github.com/en/billing/reference/actions-runner-pricing)), and a Mac costs about six times as much as Windows. For public repositories it is free.
 
 ## Where things are
 

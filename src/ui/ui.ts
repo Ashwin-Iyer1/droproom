@@ -330,7 +330,7 @@ export class Ui {
     for (let i = 0; i < 32; i++) this.ticks[i].className = i === tick ? 'here' : i === drop ? 'drop' : i < tick ? 'past' : '';
     const beats = Math.ceil(show.dropIn);
     this.sectionName.textContent = beats <= 32 && beats > 0 && show.section !== 'drop' ? `Drop in ${beats}` : SECTION_NAMES[show.section];
-    this.tempo.textContent = show.bpm > 0 ? `${show.bpm.toFixed(1)} BPM` : '';
+    this.tempo.textContent = show.bpm > 0 && show.section !== 'silence' ? `${show.bpm.toFixed(1)} BPM` : '';
     (this.energy.firstChild as HTMLElement).style.setProperty('--v', show.energy.toFixed(3));
     this.mood.textContent = show.confusion > 0.5 ? 'The crowd is confused' : show.section === 'silence' ? 'The crowd is waiting' : show.hype > 0.8 ? 'The crowd is wild' : show.hype > 0.55 ? 'The crowd is loving it' : show.hype > 0.3 ? 'The crowd is warming up' : 'The crowd is cold';
   }

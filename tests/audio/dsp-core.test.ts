@@ -14,9 +14,11 @@ import {
   makeFourOnFloorFixture,
   makeGenreFixture,
   makeHardCutFixture,
+  makeKickPatternFixture,
   makePitchRampFixture,
   makePureBasslineFixture,
   makePureVocalFixture,
+  makeRoundKickFixture,
   makeScratchFixture,
   makeSilenceFixture,
   synthKickShot,
@@ -504,6 +506,41 @@ describe('Transitions and effects', () => {
   it('rejects pitched toms', () => {
     const fx = toms();
     expect(runFixture(fx.pcm, fx.sampleRate).onsets.filter(o => o.type === 'kick' || o.type === 'impact')).toEqual([]);
+  });
+
+  // found with real records: one of 24 had such a kick, and the crowd stood still for three minutes
+  it('finds the beat of a round kick that has no click', () => {
+    for (const bpm of [124, 128]) {
+      const fx = makeRoundKickFixture(bpm, 20);
+      const { onsets, timeline } = runFixture(fx.pcm, fx.sampleRate);
+      const late = timeline.filter((s) => s.time > 9);
+      expect(Math.max(...late.map((s) => Math.abs(s.bpm - bpm)))).toBeLessThan(0.5);
+      expect(Math.min(...late.map((s) => s.beatConfidence))).toBeGreaterThan(0.5);
+      expect(kickF1(fx.kickTimes!.filter((t) => t > 9), onsets.filter((o) => o.type === 'kick' && o.time > 9).map((o) => o.time))).toBeGreaterThan(0.85);
+      expect(medianPhaseErrMs(timeline, fx.beatTimes!, bpm, 9)).toBeLessThan(20);
+    }
+  });
+
+  it('hears nothing new in a record with clear kicks', () => {
+    const fx = makeFourOnFloorFixture('clear', 126, 20);
+    expect(kickF1(fx.kickTimes!, runFixture(fx.pcm, fx.sampleRate).onsets.filter((o) => o.type === 'kick').map((o) => o.time))).toBeGreaterThan(0.97);
+  });
+
+  it('keeps the beat while the kicks play something else for a moment', () => {
+    for (const [bpm, step] of [[126, 0.75], [126, 0.5], [90, 0.5], [128, 1.5]]) {
+      const fx = makeKickPatternFixture(bpm, step, 20, 4, 32);
+      const { timeline } = runFixture(fx.pcm, fx.sampleRate);
+      const wrong = timeline.filter((s) => s.time > 8 && Math.abs(s.bpm - bpm) > 1).length;
+      expect(`${bpm}/${step}: ${wrong}`).toBe(`${bpm}/${step}: 0`);
+      expect(medianPhaseErrMs(timeline, fx.beatTimes!, bpm, 26)).toBeLessThan(12);
+    }
+  });
+
+  it('still follows another record whose tempo looks like such a mistake', () => {
+    const fx = makeHardCutFixture(126, 168, 20, 34);
+    const { timeline } = runFixture(fx.pcm, fx.sampleRate);
+    expect(Math.max(...timeline.filter((s) => s.time > 8 && s.time < 19).map((s) => Math.abs(s.bpm - 126)))).toBeLessThan(0.5);
+    expect(Math.max(...timeline.filter((s) => s.time > 28).map((s) => Math.abs(s.bpm - 168)))).toBeLessThan(0.5);
   });
 
   it('requires two missing beats, including at quiet gain', () => {

@@ -2,15 +2,16 @@
 
 What works today, what to do on the first evening with a Mac, and how to get from there to the full version.
 
-Written in December 2026, before anybody had tried it with a real Mac, a real DDJ-FLX4 and rekordbox together. Everything marked **unproven** is a well-founded guess. Please replace the guesses with what you find.
+Written in December 2026. GitHub's Macs have built, started and tried Droproom ([what they have proven](#what-a-real-mac-has-proven)), but nobody has tried it yet with a DDJ-FLX4 and rekordbox beside it. Everything marked **unproven** is a well-founded guess. Please replace the guesses with what you find.
 
 ## What works today
 
 | | Windows | Mac |
 |---|---|---|
 | The club, the crowd, all lights, views, settings | yes | yes |
+| Demo set | yes | yes |
 | Demo set, played by the FLX4 while rekordbox is closed | yes | yes (**unproven** with a real FLX4) |
-| The crowd hears your set in rekordbox | yes, rekordbox alone | yes, everything the Mac plays (**unproven** with rekordbox) |
+| The crowd hears your set in rekordbox | yes, rekordbox alone | yes, everything the Mac plays (tried with another program, **unproven** with rekordbox) |
 | The controller in the booth moves with yours | yes | yes, through MIDI (**unproven** beside rekordbox) |
 | The crowd notices your bass cuts, filters, scratches, loops, mixes | yes | not yet |
 | Countdown to the drop, from rekordbox's phrase analysis | yes | not yet: the crowd reacts when the bass comes in |
@@ -18,7 +19,32 @@ Written in December 2026, before anybody had tried it with a real Mac, a real DD
 
 The reason is the input helper, the small second program that reads rekordbox ([PROTOCOL.md](PROTOCOL.md)). It exists for Windows only. Without it the page does two things by itself: it listens to the sound of the computer and it talks to the FLX4 with Web MIDI.
 
-How much the sound alone is worth: in a recorded five-minute set with six drops, four came at the right moment, one came 32 beats late, one was missed, and there was one too many. You can repeat that with any recorded set: `node tools/replay.mjs set.json --sound 1`.
+How much the sound alone is worth:
+
+- **The beat.** In 33 freely licensed house, techno, minimal, trance and disco records the tempo was right 98% of the time, in most of them within ten seconds. Drum & bass is felt at half the tempo, and records without a steady drum stay a riddle ([the numbers](DECISIONS.md#without-the-helper-what-the-sound-alone-can-do)).
+- **The drops.** In a recorded five-minute set with six drops, four came at the right moment, one came 32 beats late, one was missed, and there was one too many.
+
+What would the crowd make of your own records? That can be answered on any computer: `node tools/hear.mjs track.mp3` (needs ffmpeg). With a set recorded on Windows: `node tools/replay.mjs set.json --sound 1`.
+
+## What a real Mac has proven
+
+`.github/workflows/build.yml` runs on a Mac with an Apple chip and macOS 26, starts the finished app like a double click, and looks at it:
+
+| | |
+|---|---|
+| Building and packaging, ad hoc signature | works |
+| All unit tests | pass |
+| Start | the entrance is ready after 4 to 17 seconds. The first start takes longest |
+| The demo set | plays, the crowd hears it |
+| Speed | about 40 pictures per second at 1024×768 on the virtual graphics card of that machine. A real Mac should do much better, but nobody has measured one |
+| The question of macOS | appears when the doors open, with the right name and text (picture below) |
+| After **Don't Allow** | nothing breaks, and the app says where to allow it |
+| After **Allow** | the crowd hears a beat that another program plays, finds its tempo, and notices when it stops. No restart needed |
+| The programs that look at the Mac (`tools/mac/`) | compile and read a window |
+
+![macOS asks: “Droproom” would like access to record your system audio](pictures/mac-question.jpg)
+
+Not tried, because those machines have neither: rekordbox and a DDJ-FLX4.
 
 ## The first evening
 
@@ -50,7 +76,7 @@ Close rekordbox, connect the FLX4, start Droproom. The entrance should say *Conn
 
 ### 3. Your set
 
-Start rekordbox, start Droproom, click **Open the doors**. macOS asks whether Droproom may record the audio of the computer. That is the permission to listen. Nothing is stored.
+Start rekordbox, start Droproom, click **Open the doors**. macOS asks: *“Droproom” would like access to record your system audio.* That is the permission to listen. Click **Allow**. Nothing is stored.
 
 If the crowd stays quiet: *System Settings → Privacy & Security → Screen & System Audio Recording*, allow Droproom under *System Audio Recording Only*, quit it and open it again.
 
@@ -151,9 +177,10 @@ Until then the crowd hears the whole computer, Droproom itself excluded.
 
 `src/input/system-sound.ts` calls `getDisplayMedia`. The desktop shell answers with a picture of its own window, which is thrown away, and `audio: 'loopback'`, which is the sound of the computer.
 
-- Since Electron 39 this uses CoreAudio taps on macOS 14.2 and newer ([Electron](https://www.electronjs.org/docs/latest/api/desktop-capturer)). Another page of the same manual still says "only supported on Windows". It is out of date, or there is a surprise waiting.
+- Since Electron 39 this uses CoreAudio taps on macOS 14.2 and newer ([Electron](https://www.electronjs.org/docs/latest/api/desktop-capturer)). Another page of the same manual still says "only supported on Windows". That page is out of date: it works (Electron 45, macOS 26).
 - The app needs `NSAudioCaptureUsageDescription` in its `Info.plist` (`tools/release.mjs` adds it). Without the text or without the permission there is **no error message**, only a sound track that has already ended. The page notices this and tells the user where to allow it.
-- With `npm start` the permission belongs to the terminal or the editor you started it from, not to Droproom, and most of them do not have that text. **For anything with sound use the packaged app.**
+- The permission belongs to the program that *started* the app. With `npm start`, or when you start the file inside the package from a terminal, macOS asks for the terminal and not for Droproom, and most terminals do not have that text. **For anything with sound use the packaged app and start it with a double click or `open`.**
+- To be asked again: `tccutil reset AudioCapture club.droproom.app`.
 
 ## Signing
 

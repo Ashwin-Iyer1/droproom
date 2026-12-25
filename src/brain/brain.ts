@@ -82,6 +82,8 @@ export class ShowBrain {
   /** the source of the deck values has changed or gone away */
   forgetDecks(): void { for (const d of this.decks) d.forget(); this.mixer.crossfader = this.mixer.fxDepth = 0; this.mixer.fxOn = null; }
 
+  forgetBeat(): void { this.clock.forget(); }
+
   /** new track data from the bridge */
   setTrack(deck: DeckIndex, track: Parameters<DeckTracker['setTrack']>[0]): void { this.decks[deck].setTrack(track); }
 
