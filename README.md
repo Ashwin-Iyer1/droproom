@@ -1,0 +1,132 @@
+# Droproom
+
+You stand behind the decks. In front of you is a club with 1,200 people, lasers, strobes, CO₂ jets and flames. You play your real set in rekordbox on your DDJ-FLX4, and the room reacts to what you do.
+
+<!-- GitHub only -->
+![The first beat of a drop, seen from behind the decks](docs/pictures/drop.jpg)
+
+| | Windows 11 | Mac (macOS 14.2 or newer) |
+|---|---|---|
+| Demo set, played by the DDJ-FLX4 or by itself | yes | yes |
+| Your own set in rekordbox | complete: the crowd follows your decks, mixer, sound and the phrases of your tracks | first version: the crowd follows the sound |
+| Where to get it | `npm run release`, see [docs/BUILDING.md](docs/BUILDING.md) | the same command on a Mac, see [docs/MAC.md](docs/MAC.md) |
+
+<!-- /GitHub only -->
+## Start
+
+1. Connect the DDJ-FLX4 and open rekordbox in **PERFORMANCE** mode.
+2. In rekordbox, show the **Mixer** panel and turn on **PC MASTER OUT** (top right).
+3. Open `Droproom.exe`. The entrance shows whether rekordbox, its sound and the FLX4 are connected. Type your name for the LED wall and click **Open the doors**.
+4. Play.
+
+rekordbox keeps playing the music and stays in control of the FLX4. Droproom runs beside it, best on a second monitor. `F` or `F11` switches to full screen.
+
+### On a Mac
+
+The Mac version is new. It follows the music alone and cannot look into rekordbox yet: the crowd reacts when the bass comes in, but there is no countdown to the drop.
+
+1. Open `Droproom.app`. If macOS refuses because it was downloaded: System Settings → Privacy & Security → **Open Anyway**.
+2. Click **Open the doors** and allow Droproom to hear the sound of your Mac. Nothing is recorded.
+3. Play in rekordbox as usual.
+
+### Without rekordbox
+
+Click **Play the demo set**. Two built-in tracks play by themselves. If the FLX4 is connected and rekordbox is closed, touch any control and you take over the built-in decks: play, cue, sync, load, faders, EQ, filter, crossfader, tempo, loops, pads (hot cue, beat jump, beat loop), Beat FX and scratching all work.
+
+> This show uses strobe lights and lasers, which can trigger seizures in some people. **Reduced flashing** at the entrance or in the settings replaces the strobes with slow, soft changes.
+
+## What the room reacts to
+
+| You do | They do |
+|---|---|
+| Play towards a drop | Hands go up, the lights get faster and whiter, the LED wall counts down, the room goes black, and everything hits on the first beat |
+| Turn LOW down and back up | The room holds its breath, then jumps when the bass returns |
+| Swap the bass between two tracks | They notice when it comes back. A track you bring in with LOW turned down does not dim the party |
+| Loop | The LED wall is caught in the loop too, and the lights hit every time it starts again |
+| Sweep the filter | The colors fade to white and back |
+| Scratch or spin back | They point and shout, and the lights follow your platter |
+| Hot cue, loop roll, Beat FX, hard cut | A burst of light, and they answer it |
+| Mix two tracks cleanly | Applause |
+| Let two tracks clash | Confused faces, hands over ears, and the lights stumble |
+| Stop the drop at the last moment | They realise you fooled them |
+| Stop the music | The house lights come up a little and they wait for you |
+
+Drops are known in advance from the phrase analysis that rekordbox stores for your tracks. If a track has not been analysed, Droproom listens and reacts when the bass comes in.
+
+## Light colors
+
+The colors follow the music: every drop brings new ones. If you want one look for the whole night, open the settings and pick a gradient, for example **Orange to red**, or choose **Your own** and set two colors. Beams, lasers, LED walls and room lights then stay between those two. `G` goes to the next gradient while you play.
+
+## Keys
+
+| Key | |
+|---|---|
+| `1` – `5` | Views: behind the decks, in the crowd, above the floor, side of the stage, balcony |
+| `C` | Let the cameras cut by themselves |
+| Drag, scroll, double-click | Look around, zoom, look ahead again |
+| `Space` `K` `J` `P` | Drop, CO₂, confetti, flames |
+| `S` `L` `B` | Hold for strobes, lasers, blackout |
+| `W` | Wave at the crowd |
+| `G` | Next light colors |
+| `M` `H` `F` | Mute the crowd, hide the display, full screen |
+| `Esc` | Settings |
+
+## If something is not right
+
+| You see | Do this |
+|---|---|
+| The rekordbox lamp is orange | The text next to it says what is missing: PERFORMANCE mode, the Mixer panel, or a minimised window |
+| Windows says "Windows protected your PC" | The app is not signed. Click **More info**, then **Run anyway** |
+| The sound lamp stays dark while you play | Turn on **PC MASTER OUT** in rekordbox. On a Mac: System Settings → Privacy & Security → **Screen & System Audio Recording** → allow Droproom, then open it again |
+| Lights hit a little late or early | Play one track alone for half a minute: Droproom measures how late your PC plays the sound, corrects it and remembers it. For the rest there is Settings → **Light timing** |
+| The crowd is too loud or too quiet | Settings → **Crowd volume** |
+| The picture is not smooth | Settings → **Quality** → Medium or Low |
+| Drops come without a countdown | The track has no phrase analysis. In rekordbox: right-click the track → Analyze Track, with Phrase turned on |
+
+## What it reads, and what it does not do
+
+- It reads the controls in the rekordbox window, the sound of rekordbox, and the analysis files of your library. It changes nothing in any of them and sends nothing to the FLX4 while rekordbox is open.
+- On a Mac it hears everything the Mac plays, and the movements of the FLX4.
+- It records nothing, never opens a microphone, and never connects to the internet.
+- The laptop in the booth shows a live picture of your rekordbox window. No other window is captured.
+
+<!-- GitHub only -->
+## More pictures
+
+| | |
+|---|---|
+| ![Lasers over the crowd](docs/pictures/lasers.jpg) | ![In the crowd](docs/pictures/crowd.jpg) |
+| ![Phone lights in the breakdown](docs/pictures/breakdown.jpg) | ![The light colors Orange to red](docs/pictures/orange-to-red.jpg) |
+
+## For developers
+
+Needs [Node.js 24](https://nodejs.org), on Windows also the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+
+```
+npm install
+npm run build        # page, desktop shell, input helper
+npm start            # run it
+npm test             # unit tests
+npm run release      # the finished app in release/Droproom
+```
+
+| | |
+|---|---|
+| [docs/BUILDING.md](docs/BUILDING.md) | build, test, measure, package, let GitHub build it |
+| [docs/MAC.md](docs/MAC.md) | **the Mac: what works, the first evening, the way to the full version, signing** |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | how the parts fit together |
+| [docs/PROTOCOL.md](docs/PROTOCOL.md) | how the input helper talks to the app, and how to write another one |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | why it is built this way, and what did not work |
+| [docs/PUBLISHING.md](docs/PUBLISHING.md) | itch.io step by step, and other stores |
+| [docs/reference/flx4-and-rekordbox.md](docs/reference/flx4-and-rekordbox.md) | facts about the DDJ-FLX4, the rekordbox window and its analysis files |
+| [CREDITS.md](CREDITS.md) | where people, dances, sounds and the typeface come from, with their licences |
+| [AGENTS.md](AGENTS.md) | rules for working on it, for people and coding agents |
+
+No licence has been chosen for the source code yet, so all rights are reserved. The parts made by others keep their own licences.
+
+<!-- /GitHub only -->
+## About
+
+Where people, dances, sounds and the typeface come from: [CREDITS.md](CREDITS.md).
+
+Works with rekordbox and the DDJ-FLX4. Droproom is an unofficial fan project, not affiliated with, endorsed or sponsored by AlphaTheta Corporation or Pioneer Corporation. rekordbox, Pioneer DJ and DDJ-FLX4 are trademarks of their owners.

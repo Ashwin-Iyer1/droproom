@@ -1,0 +1,66 @@
+name: Build
+
+# Only by hand: Actions → Build → Run workflow. In a private repository every run uses a part of the free monthly allowance, a Mac about six times as much as Windows.
+on:
+  workflow_dispatch:
+    inputs:
+      system:
+        description: Which system?
+        type: choice
+        options: [mac, windows, both]
+        default: mac
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.system == 'both' && '["macos-latest","windows-latest"]' || inputs.system == 'windows' && '["windows-latest"]' || '["macos-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-dotnet@v6
+        if: runner.os == 'Windows'
+        with:
+          dotnet-version: 10.0.x
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+      # with Electron's debugging switches, because the start test looks inside the app
+      - name: Package the app for the start test
+        run: node tools/release.mjs --fuses 0
+      - name: Start test
+        # a Windows machine without a graphics card draws too slowly to say anything
+        continue-on-error: ${{ runner.os == 'Windows' }}
+        run: node tests/e2e/start.mjs --exe release/Droproom/Droproom.${{ runner.os == 'Windows' && 'exe' || 'app' }} --shots shots/start --live 1
+      - name: Mac probe, without rekordbox and FLX4
+        if: runner.os == 'macOS'
+        run: |
+          npm run mac:check || true
+          swiftc -O tools/mac/probe.swift -o /tmp/probe
+          (/tmp/probe window --app Finder --watch 2 | head -40) || true
+
+      - name: Package the app
+        run: node tools/release.mjs --zip 1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: droproom-${{ runner.os }}
+          path: release/*.zip
+          compression-level: 0
+          retention-days: 14
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures-${{ runner.os }}
+          path: shots/
+          if-no-files-found: ignore
+          retention-days: 14

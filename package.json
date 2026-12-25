@@ -1,0 +1,41 @@
+{
+  "name": "droproom",
+  "productName": "Droproom",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A first-person DJ booth with a live crowd that reacts to your DDJ-FLX4 and rekordbox.",
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:app": "node tests/e2e/all.mjs",
+    "build:web": "vite build",
+    "build:electron": "node tools/build-electron.mjs",
+    "build:bridge": "node tools/build-bridge.mjs",
+    "build": "npm run build:web && npm run build:electron && npm run build:bridge",
+    "start": "electron .",
+    "release": "node tools/release.mjs",
+    "mac:check": "node tools/mac/check.mjs",
+    "shot": "node tools/shot.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@electron/fuses": "^2.1.3",
+    "@electron/notarize": "^3.1.2",
+    "@electron/osx-sign": "^2.7.3",
+    "@electron/packager": "^20.3.1",
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "electron": "^45.8.2",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

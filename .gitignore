@@ -1,0 +1,23 @@
+# made by a command
+node_modules/
+dist/
+dist-electron/
+dist-bridge/
+release/
+bridge/**/bin/
+bridge/**/obj/
+tests/shots/
+mac-report/
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+Thumbs.db
+
+# recorded sets: they can hold the names of your tracks
+*.drrec
+*trace*.json
+
+# material that belongs to AlphaTheta and may not be passed on. The links to it are in docs/reference/flx4-and-rekordbox.md
+docs/reference/flx4-official-midi-list.txt
+docs/reference/flx4-diagram/

@@ -1,0 +1,80 @@
+# Decisions
+
+Why Droproom is built the way it is, and what was tried and did not work. Read this before you change direction: most detours have been taken already.
+
+## How the show learns what the DJ does
+
+**The problem.** On Windows a MIDI device belongs to one program at a time. While rekordbox runs, it has the DDJ-FLX4, and nobody else can listen.
+
+**What was tried**
+
+| Way | Result |
+|---|---|
+| Open the FLX4's MIDI port beside rekordbox (WinMM and WinRT) | refused, rekordbox holds it |
+| Read the FLX4 as a HID device | it sends nothing there |
+| Watch the USB traffic with Windows' own tracing | needs administrator rights, and the contents of the messages are not in it |
+| Listen to the FLX4's own sound output | nothing arrives |
+| A virtual MIDI cable between controller and rekordbox | not tried: rekordbox would no longer recognise its controller, and the DJ would have to install something |
+| Read rekordbox's memory | not tried: breaks with every update, looks like cheating software to virus scanners |
+| A cable from the FLX4 back into the PC | works, but quiet, and it only gives sound |
+
+**What works, and is used:** three things together, all read only.
+
+1. The controls in the rekordbox window, through the interface that screen readers use (UI Automation): faders, EQ, crossfader, filter, titles, tempo, time.
+2. The sound of rekordbox alone, through Windows' process loopback. It needs PC MASTER OUT.
+3. The analysis files that rekordbox writes for every track: beat grid, phrases, cues, waveform. They make the countdown to the drop possible.
+
+Each of them can be missing, and the show goes on with the others.
+
+**The controller is free when rekordbox is closed.** Then the FLX4 plays the two built-in decks. The helper gives the port back the moment rekordbox starts.
+
+**The database is off limits.** rekordbox's library is an encrypted database that is in use. The analysis files have everything that is needed.
+
+## How the app is built
+
+**A desktop app and not a web page.** A page cannot read another program, cannot hear one program alone, and is slowed down when another window is in front. The page still runs in a browser, and that keeps testing simple: the demo set, the settings and all pictures work without the shell.
+
+**A helper in its own process.** When reading rekordbox goes wrong, the picture does not stop. The shell restarts the helper by itself. It also means the helper can be written in whatever language suits the system.
+
+**C# for the Windows helper.** UI Automation and WASAPI are easy to reach from it, and it can be shipped so that nobody has to install anything.
+
+**WebGL 2 with our own light.** three.js draws the scene, but none of its lights are used. More than a thousand people lit by dozens of moving lamps would be far too slow that way. Instead the lamps write into a few shared light fields that every surface reads (`src/render/lighting.ts`). GLSL was the safer choice than the younger WebGPU path, because every effect here is written by hand.
+
+**One brain.** Only `src/brain/` decides what happens. The light, the crowd, the LED wall and the crowd's voices all read the same `ShowState`. That is why everything hits together.
+
+**Read positions like a time display.** rekordbox shows the time in steps of 0.1 s, and reading takes time. A reading can be late but never early, so the reading that proves the furthest position wins (`src/brain/motion.ts`).
+
+**The sound is late, and that is measured.** With PC MASTER OUT it arrives about 90 ms after the time on rekordbox's display. The app compares every kick it hears with the waveform of the track and corrects the delay by itself.
+
+## How it looks and sounds
+
+**An original club.** It started from the wish for something like [vasconez.live](https://vasconez.live/), but nothing is taken from there: no code, no models, no pictures, no name.
+
+**People from Microsoft Rocketbox.** Real proportions, faces and clothes under the MIT licence, reduced to what a crowd needs: 26 bones, four levels of detail, colours that can be changed.
+
+**Dances made by hand.** An earlier version used loops from a motion capture collection whose terms were not clear enough for passing the app on. They were replaced by original choreography. Please keep it that way: everything in `public/assets/` has a known source and a licence that allows giving the app away ([../CREDITS.md](../CREDITS.md)).
+
+**Crowd sounds only from the public domain.** The voices are placed in the room and react to the same events as the light.
+
+**No brand names in the picture.** The controller in the booth looks like the one on your desk, but carries the name of the club. Names of products are only used to say what the app works with.
+
+**Black before the drop.** The room goes dark for one beat, then everything hits on the first beat. This contrast matters more than any single effect.
+
+**Colours.** By default every drop brings a new look. A DJ who picks a gradient gets those two colours and white, and nothing else.
+
+**Care for people with epilepsy.** The entrance asks before the first strobe. *Reduced flashing* replaces strobes with slow changes. `tools/light-levels.mjs` counts the flashes per second.
+
+## What two real sets taught us
+
+They are listed with their tests in [ARCHITECTURE.md](ARCHITECTURE.md#what-two-real-sets-taught-us).
+
+## Without the helper: what the sound alone can do
+
+The page finds the beat, build-ups, breakdowns and drops by listening. It was tried with the two demo tracks (every part found, drops exact) and with a recorded real set, where it found four of six drops at the right moment. It cannot know a drop in advance. One lesson: after a drop, the memory of the build-up has to be forgotten at once, or the show falls back into a breakdown a few beats later (`src/brain/narrator.ts`, test in `tests/brain/ears.test.ts`).
+
+## Still open
+
+- The Mac: [MAC.md](MAC.md)
+- Four decks. rekordbox has a four-deck layout, the helper reads two
+- Other controllers. Beside rekordbox the app does not care which controller is used, because it reads the window. Only the demo decks and the model in the booth are made for the DDJ-FLX4
+- Languages other than English in rekordbox. The helper finds the controls by their English help texts. Not tested with others

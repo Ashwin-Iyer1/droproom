@@ -1,0 +1,410 @@
+{
+  "sampleRate": 48000,
+  "assets": [
+    {
+      "file": "bed_calm.ogg",
+      "dur_s": 18.0,
+      "kb": 194.0,
+      "rms_db": -18.0,
+      "peak_db": -3.0,
+      "corr": 0.5,
+      "note": "calm club murmur loop"
+    },
+    {
+      "file": "bed_excited.ogg",
+      "dur_s": 18.0,
+      "kb": 191.1,
+      "rms_db": -18.0,
+      "peak_db": -2.5,
+      "corr": 0.64,
+      "note": "excited club crowd loop"
+    },
+    {
+      "file": "bed_confused.ogg",
+      "dur_s": 12.5,
+      "kb": 129.8,
+      "rms_db": -18.0,
+      "peak_db": -3.0,
+      "corr": 0.71,
+      "note": "confused/tense murmur loop"
+    },
+    {
+      "file": "roar_1.ogg",
+      "dur_s": 6.4,
+      "kb": 77.2,
+      "rms_db": -14.0,
+      "peak_db": -1.5,
+      "corr": 0.81,
+      "note": "fast-attack drop roar 1"
+    },
+    {
+      "file": "roar_2.ogg",
+      "dur_s": 6.8,
+      "kb": 83.0,
+      "rms_db": -13.3,
+      "peak_db": -1.8,
+      "corr": 0.74,
+      "note": "fast-attack drop roar 2"
+    },
+    {
+      "file": "roar_3.ogg",
+      "dur_s": 6.2,
+      "kb": 79.2,
+      "rms_db": -13.4,
+      "peak_db": -1.5,
+      "corr": 0.67,
+      "note": "fast-attack drop roar 3"
+    },
+    {
+      "file": "cheer_1.ogg",
+      "dur_s": 3.8,
+      "kb": 49.1,
+      "rms_db": -15.9,
+      "peak_db": -1.6,
+      "corr": 0.73,
+      "note": "medium cheer (R02-03)"
+    },
+    {
+      "file": "cheer_2.ogg",
+      "dur_s": 3.3,
+      "kb": 37.6,
+      "rms_db": -15.2,
+      "peak_db": -1.6,
+      "corr": 0.73,
+      "note": "medium cheer (R25-06 + R04-57)"
+    },
+    {
+      "file": "cheer_3.ogg",
+      "dur_s": 3.5,
+      "kb": 39.3,
+      "rms_db": -15.5,
+      "peak_db": -1.8,
+      "corr": 0.73,
+      "note": "medium cheer (R07-18 + R07-01)"
+    },
+    {
+      "file": "cheer_4.ogg",
+      "dur_s": 3.6,
+      "kb": 45.2,
+      "rms_db": -15.4,
+      "peak_db": -1.6,
+      "corr": 0.76,
+      "note": "medium cheer (R08-31 + hurray)"
+    },
+    {
+      "file": "whoop_1.ogg",
+      "dur_s": 1.35,
+      "kb": 13.7,
+      "rms_db": -16.3,
+      "peak_db": -4.3,
+      "corr": 0.98,
+      "note": "women exclaiming A"
+    },
+    {
+      "file": "whoop_2.ogg",
+      "dur_s": 1.4,
+      "kb": 13.8,
+      "rms_db": -16.0,
+      "peak_db": -4.0,
+      "corr": 0.98,
+      "note": "women exclaiming B"
+    },
+    {
+      "file": "whoop_3.ogg",
+      "dur_s": 1.65,
+      "kb": 17.7,
+      "rms_db": -18.2,
+      "peak_db": -6.7,
+      "corr": 0.99,
+      "note": "mixed yelling A"
+    },
+    {
+      "file": "whoop_4.ogg",
+      "dur_s": 1.55,
+      "kb": 17.2,
+      "rms_db": -17.7,
+      "peak_db": -3.0,
+      "corr": 0.97,
+      "note": "mixed yelling B"
+    },
+    {
+      "file": "whoop_5.ogg",
+      "dur_s": 0.85,
+      "kb": 8.1,
+      "rms_db": -20.1,
+      "peak_db": -6.0,
+      "corr": 0.98,
+      "note": "punchy whoop shout"
+    },
+    {
+      "file": "whistle_1.ogg",
+      "dur_s": 1.7,
+      "kb": 17.7,
+      "rms_db": -16.1,
+      "peak_db": -3.8,
+      "corr": 0.98,
+      "note": "crowd whistle + cheer A"
+    },
+    {
+      "file": "whistle_2.ogg",
+      "dur_s": 1.85,
+      "kb": 18.3,
+      "rms_db": -16.4,
+      "peak_db": -4.2,
+      "corr": 0.98,
+      "note": "crowd whistle + cheer B"
+    },
+    {
+      "file": "whistle_3.ogg",
+      "dur_s": 1.9,
+      "kb": 19.4,
+      "rms_db": -17.2,
+      "peak_db": -2.4,
+      "corr": 0.98,
+      "note": "applause & whistle A"
+    },
+    {
+      "file": "whistle_4.ogg",
+      "dur_s": 1.95,
+      "kb": 19.5,
+      "rms_db": -16.3,
+      "peak_db": -4.1,
+      "corr": 0.98,
+      "note": "screaming & whistle B"
+    },
+    {
+      "file": "scream_1.ogg",
+      "dur_s": 2.2,
+      "kb": 23.1,
+      "rms_db": -15.5,
+      "peak_db": -6.4,
+      "corr": 0.83,
+      "note": "excited scream (R28-46)"
+    },
+    {
+      "file": "scream_2.ogg",
+      "dur_s": 2.3,
+      "kb": 25.8,
+      "rms_db": -15.4,
+      "peak_db": -2.6,
+      "corr": 0.83,
+      "note": "excited scream (R02-10)"
+    },
+    {
+      "file": "scream_3.ogg",
+      "dur_s": 2.6,
+      "kb": 28.1,
+      "rms_db": -15.6,
+      "peak_db": -2.7,
+      "corr": 0.77,
+      "note": "excited scream+whistle (R08-24)"
+    },
+    {
+      "file": "ooh_1.ogg",
+      "dur_s": 2.9,
+      "kb": 29.6,
+      "rms_db": -17.1,
+      "peak_db": -4.9,
+      "corr": 0.96,
+      "note": "oooh swell (R25-08)"
+    },
+    {
+      "file": "ooh_2.ogg",
+      "dur_s": 2.7,
+      "kb": 27.1,
+      "rms_db": -17.8,
+      "peak_db": -3.3,
+      "corr": 0.91,
+      "note": "oooh swell (R25-08 + R05-12)"
+    },
+    {
+      "file": "aww_1.ogg",
+      "dur_s": 3.1,
+      "kb": 34.5,
+      "rms_db": -16.4,
+      "peak_db": -4.0,
+      "corr": 0.79,
+      "note": "disappointed aww/boo (R07-20)"
+    },
+    {
+      "file": "aww_2.ogg",
+      "dur_s": 2.8,
+      "kb": 31.2,
+      "rms_db": -17.5,
+      "peak_db": -4.0,
+      "corr": 0.8,
+      "note": "disappointed aww/groan (R07-17)"
+    },
+    {
+      "file": "groan_1.ogg",
+      "dur_s": 3.4,
+      "kb": 38.5,
+      "rms_db": -16.4,
+      "peak_db": -2.4,
+      "corr": 0.73,
+      "note": "confused crowd groan (R08-09)"
+    },
+    {
+      "file": "applause_1.ogg",
+      "dur_s": 5.8,
+      "kb": 64.1,
+      "rms_db": -15.7,
+      "peak_db": -1.9,
+      "corr": 0.6,
+      "note": "600-person applause (BSB0021)"
+    },
+    {
+      "file": "applause_2.ogg",
+      "dur_s": 5.4,
+      "kb": 65.6,
+      "rms_db": -15.6,
+      "peak_db": -1.5,
+      "corr": 0.6,
+      "note": "300-person applause (BSB0020)"
+    },
+    {
+      "file": "applause_3.ogg",
+      "dur_s": 5.6,
+      "kb": 76.6,
+      "rms_db": -17.2,
+      "peak_db": -1.5,
+      "corr": 0.64,
+      "note": "true-stereo applause (Sandermotions)"
+    },
+    {
+      "file": "clap_single_1.ogg",
+      "dur_s": 0.12,
+      "kb": 1.8,
+      "rms_db": -17.9,
+      "peak_db": -2.5,
+      "corr": 1.0,
+      "note": "real single clap #0"
+    },
+    {
+      "file": "clap_single_2.ogg",
+      "dur_s": 0.12,
+      "kb": 2.0,
+      "rms_db": -16.2,
+      "peak_db": -2.5,
+      "corr": 1.0,
+      "note": "real single clap #3"
+    },
+    {
+      "file": "clap_single_3.ogg",
+      "dur_s": 0.12,
+      "kb": 2.0,
+      "rms_db": -19.6,
+      "peak_db": -2.5,
+      "corr": 1.0,
+      "note": "real single clap #12"
+    },
+    {
+      "file": "clap_single_4.ogg",
+      "dur_s": 0.12,
+      "kb": 2.2,
+      "rms_db": -18.1,
+      "peak_db": -2.5,
+      "corr": 1.0,
+      "note": "real single clap #19"
+    },
+    {
+      "file": "clap_group_1.ogg",
+      "dur_s": 0.24,
+      "kb": 3.2,
+      "rms_db": -21.9,
+      "peak_db": -2.0,
+      "corr": 0.71,
+      "note": "layered 34-clap group #1"
+    },
+    {
+      "file": "clap_group_2.ogg",
+      "dur_s": 0.24,
+      "kb": 3.4,
+      "rms_db": -21.8,
+      "peak_db": -2.0,
+      "corr": 0.71,
+      "note": "layered 34-clap group #2"
+    },
+    {
+      "file": "clap_group_3.ogg",
+      "dur_s": 0.24,
+      "kb": 3.4,
+      "rms_db": -21.7,
+      "peak_db": -2.0,
+      "corr": 0.69,
+      "note": "layered 34-clap group #3"
+    },
+    {
+      "file": "clap_group_4.ogg",
+      "dur_s": 0.24,
+      "kb": 3.6,
+      "rms_db": -23.4,
+      "peak_db": -2.0,
+      "corr": 0.73,
+      "note": "layered 34-clap group #4"
+    },
+    {
+      "file": "hey_1.ogg",
+      "dur_s": 0.44,
+      "kb": 5.7,
+      "rms_db": -15.4,
+      "peak_db": -1.5,
+      "corr": 0.79,
+      "note": "layered real group chant #1"
+    },
+    {
+      "file": "hey_2.ogg",
+      "dur_s": 0.44,
+      "kb": 5.7,
+      "rms_db": -15.6,
+      "peak_db": -1.8,
+      "corr": 0.83,
+      "note": "layered real group chant #2"
+    },
+    {
+      "file": "hey_3.ogg",
+      "dur_s": 0.44,
+      "kb": 5.5,
+      "rms_db": -16.6,
+      "peak_db": -2.3,
+      "corr": 0.81,
+      "note": "layered real group chant #3"
+    },
+    {
+      "file": "hey_4.ogg",
+      "dur_s": 0.44,
+      "kb": 6.0,
+      "rms_db": -17.1,
+      "peak_db": -2.2,
+      "corr": 0.82,
+      "note": "layered real group chant #4"
+    },
+    {
+      "file": "laugh_1.ogg",
+      "dur_s": 3.2,
+      "kb": 34.3,
+      "rms_db": -16.8,
+      "peak_db": -2.4,
+      "corr": 0.72,
+      "note": "crowd laughter A"
+    },
+    {
+      "file": "laugh_2.ogg",
+      "dur_s": 3.2,
+      "kb": 33.8,
+      "rms_db": -17.1,
+      "peak_db": -2.1,
+      "corr": 0.82,
+      "note": "crowd laughter B"
+    },
+    {
+      "file": "laugh_3.ogg",
+      "dur_s": 3.1,
+      "kb": 31.6,
+      "rms_db": -17.2,
+      "peak_db": -1.5,
+      "corr": 0.72,
+      "note": "crowd laughter C"
+    }
+  ]
+}
