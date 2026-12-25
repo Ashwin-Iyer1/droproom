@@ -1,27 +1,25 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
 namespace DroproomBridge;
 
 /// <summary>
-/// Strictly read-only UI Automation reader for rekordbox (tested on 7.3.0).
-/// Never invokes buttons, toggles, sets values, focuses, or sends input.
-/// Empirical testing confirmed JUCE does not fire UIA property-changed events, so this reader
-/// polls cached COM elements in three tiers (fast/medium/slow) while background-rescanning on
-/// structural changes so fast reads stay responsive and added CPU in rekordbox.exe stays low.
+/// Strictly read-only reader for the rekordbox window (tested on 7.3.0, Windows 11 and macOS 27), over the interface every system
+/// has for screen readers. Never invokes buttons, toggles, sets values, focuses, or sends input.
+/// rekordbox (JUCE) does not announce changed values on either system, so this reader asks again and again, in three tiers
+/// (fast/medium/slow), and looks at the whole window again in the background when something was rearranged.
+/// This file is the part for every system. RekordboxReader.Windows.cs and RekordboxReader.Mac.cs talk to the system: both show the
+/// same controls with the same help texts at the same places.
 /// </summary>
 public sealed partial class RekordboxReader : IDisposable
 {
-    private const double FastIntervalMs = 40.0;      // ~25 Hz: crossfader, channel faders, elapsed tenths
     private const double MediumIntervalMs = 120.0;   // ~8.3 Hz: EQ/STEM, CFX, FX depth, elapsed whole
     private const double SlowIntervalMs = 600.0;     // ~1.7 Hz: titles, BPM, Beat Sync
     private const double MetaIntervalMs = 1200.0;    // ~0.8 Hz: top-bar toggles, layout/mode, FX/CFX names, remaining check
     private const double FirstRescanDelayMs = 1500.0;
     private const double KeepReportingMs = 1500.0;   // an unchanged time is repeated this long: it proves that the deck stopped
-    private const double WindowIntervalMs = 100.0;   // 10 Hz: Win32 GetWindowRect/IsIconic (zero UIA cost)
-    private const double MinEmitIntervalMs = 16.5;   // <= ~60 messages/sec cap
+    private const double WindowIntervalMs = 100.0;   // 10 Hz: where the window is
 
     private readonly Action<RbMsg> _onRbDelta;
     private readonly Action<RekordboxStatus> _onStatus;
@@ -70,11 +68,10 @@ public sealed partial class RekordboxReader : IDisposable
         _onWindow = onWindow;
         _onDeckTrackChanged = onDeckTrackChanged;
 
-        _pollThread = new Thread(PollThreadMain) { Name = "DroproomUiaPoll", IsBackground = true };
-        _pollThread.SetApartmentState(ApartmentState.MTA);
-
-        _scanThread = new Thread(ScanThreadMain) { Name = "DroproomUiaScan", IsBackground = true };
-        _scanThread.SetApartmentState(ApartmentState.MTA);
+        _pollThread = new Thread(PollThreadMain) { Name = "DroproomPoll", IsBackground = true };
+        _scanThread = new Thread(ScanThreadMain) { Name = "DroproomScan", IsBackground = true };
+        PrepareThread(_pollThread);
+        PrepareThread(_scanThread);
     }
 
     public void Start()
@@ -186,14 +183,14 @@ public sealed partial class RekordboxReader : IDisposable
                     }
                 }
 
-                // 2. Win32 window rectangle & minimized state (zero UIA cost, 10 Hz).
+                // 2. Window rectangle & minimized state (10 Hz).
                 if (currentHwnd != IntPtr.Zero && now >= nextWinMs)
                 {
                     nextWinMs = now + WindowIntervalMs;
                     PollWindowRect(currentHwnd);
                 }
 
-                // 3. Tiered UIA polling against cached COM elements.
+                // 3. Read the known controls, each tier in its own rhythm.
                 ControlMap? map = _activeMap;
                 if (currentPid != 0 && currentHwnd != IntPtr.Zero && map is not null && map.Hwnd == currentHwnd)
                 {
@@ -270,7 +267,7 @@ public sealed partial class RekordboxReader : IDisposable
 
     private void PollWindowRect(IntPtr hwnd)
     {
-        bool minimized = IsIconic(hwnd);
+        bool minimized = IsMinimized(hwnd);
         bool wasMin = _windowMinimized;
         _windowMinimized = minimized;
 
@@ -281,12 +278,12 @@ public sealed partial class RekordboxReader : IDisposable
         }
 
         int x = 0, y = 0, w = 0, h = 0;
-        if (!minimized && GetWindowRect(hwnd, out RECT r))
+        if (!minimized && TryGetWindowBox(hwnd, out Box r))
         {
-            x = r.left;
-            y = r.top;
-            w = Math.Max(0, r.right - r.left);
-            h = Math.Max(0, r.bottom - r.top);
+            x = r.X;
+            y = r.Y;
+            w = r.W;
+            h = r.H;
         }
 
         var msg = new WindowMsg("window", hwnd.ToInt64(), x, y, w, h, minimized);
@@ -797,14 +794,14 @@ public sealed partial class RekordboxReader : IDisposable
         _onRbDelta(msg.Stamp());
     }
 
-    // ───────────── Background UIA Tree Scanner ─────────────
+    // ───────────── Background scan of the whole window ─────────────
 
     private void ScanThreadMain()
     {
-        IUIAutomation? uia = null;
+        Scanner? scanner = null;
         try
         {
-            uia = CreateUia();
+            scanner = new Scanner();
             while (!_cts.IsCancellationRequested)
             {
                 WaitHandle.WaitAny([_scanTrigger, _cts.Token.WaitHandle]);
@@ -813,13 +810,13 @@ public sealed partial class RekordboxReader : IDisposable
                 _scanRequested = false;
 
                 IntPtr hwnd = _targetHwnd;
-                if (hwnd == IntPtr.Zero || !IsWindow(hwnd) || IsIconic(hwnd)) continue;
+                if (hwnd == IntPtr.Zero || !IsWindow(hwnd) || IsMinimized(hwnd)) continue;
 
                 try
                 {
-                    long started = UiaStats.Start();
-                    var map = ScanWindow(uia, hwnd);
-                    UiaStats.Scan(started);
+                    long started = ReadStats.Start();
+                    var map = ScanWindow(scanner, hwnd);
+                    ReadStats.Scan(started);
                     if (map is not null)
                     {
                         var stale = Interlocked.Exchange(ref _pendingMap, map);
@@ -828,143 +825,32 @@ public sealed partial class RekordboxReader : IDisposable
                 }
                 catch (Exception ex)
                 {
-                    Console.Error.WriteLine($"[uia] background scan error: {ex.Message}");
+                    Console.Error.WriteLine($"[reader] background scan error: {ex.Message}");
                 }
             }
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"[uia] fatal scan thread init error: {ex.Message}");
+            Console.Error.WriteLine($"[reader] fatal scan thread init error: {ex.Message}");
         }
         finally
         {
-            ReleaseCom(uia);
+            scanner?.Dispose();
         }
     }
-
-    private static IUIAutomation CreateUia()
+    private static ControlMap? ScanWindow(Scanner scanner, IntPtr hwnd)
     {
-        try
+        var items = scanner.Read(hwnd, out int winW, out int winH);
+        if (items is null) return null;
+        var owned = new List<Element>();
+        var map = BuildControlMap(hwnd, winW, winH, winW * 0.5, items, owned);
+        // Release all elements we didn't retain in the ControlMap.
+        var keptSet = new HashSet<Element>(owned, ReferenceEqualityComparer.Instance);
+        foreach (var item in items)
         {
-            var uia8 = (IUIAutomation2)new CUIAutomation8();
-            // reading the whole window takes rekordbox about 0.7 s, more when it is busy
-            uia8.TransactionTimeout = 5000;
-            uia8.ConnectionTimeout = 2000;
-            return uia8;
+            if (!keptSet.Contains(item.Element)) Release(item.Element);
         }
-        catch
-        {
-            return (IUIAutomation)new CUIAutomation();
-        }
-    }
-
-    private static ControlMap? ScanWindow(IUIAutomation uia, IntPtr hwnd)
-    {
-        IUIAutomationElement? root = null;
-        IUIAutomationCacheRequest? cr = null;
-        IUIAutomationCondition? cond = null;
-        IUIAutomationElementArray? arr = null;
-        var owned = new List<IUIAutomationElement>();
-
-        try
-        {
-            root = uia.ElementFromHandle(hwnd);
-            if (root is null) return null;
-
-            RECT wr = root.CurrentBoundingRectangle;
-            int winW = wr.right - wr.left;
-            int winH = wr.bottom - wr.top;
-            if (winW < 200 || winH < 200) return null;
-            double winCenterX = winW * 0.5;
-
-            cr = uia.CreateCacheRequest();
-            cr.TreeScope = 1; // Element
-            cr.AutomationElementMode = 1; // Full
-            int[] cacheProps =
-            [
-                UIA_ControlTypePropertyId,
-                UIA_BoundingRectanglePropertyId,
-                UIA_NamePropertyId,
-                UIA_HelpTextPropertyId,
-                UIA_ValueValuePropertyId,
-                UIA_RangeValueMinimumPropertyId,
-                UIA_RangeValueMaximumPropertyId,
-                UIA_IsRangeValuePatternAvailablePropertyId,
-                UIA_IsValuePatternAvailablePropertyId,
-                UIA_IsTogglePatternAvailablePropertyId
-            ];
-            foreach (int pid in cacheProps) cr.AddProperty(pid);
-
-            // Filter strictly to the 5 control types we read so empty Panes and browser containers are skipped inside UIA.
-            var cSlider = uia.CreatePropertyCondition(UIA_ControlTypePropertyId, UIA_SliderControlTypeId);
-            var cText = uia.CreatePropertyCondition(UIA_ControlTypePropertyId, UIA_TextControlTypeId);
-            var cEdit = uia.CreatePropertyCondition(UIA_ControlTypePropertyId, UIA_EditControlTypeId);
-            var cButton = uia.CreatePropertyCondition(UIA_ControlTypePropertyId, UIA_ButtonControlTypeId);
-            var cCombo = uia.CreatePropertyCondition(UIA_ControlTypePropertyId, UIA_ComboBoxControlTypeId);
-            var or1 = uia.CreateOrCondition(cSlider, cText);
-            var or2 = uia.CreateOrCondition(cEdit, cButton);
-            var or3 = uia.CreateOrCondition(or1, or2);
-            cond = uia.CreateOrCondition(or3, cCombo);
-            ReleaseCom(cSlider); ReleaseCom(cText); ReleaseCom(cEdit); ReleaseCom(cButton); ReleaseCom(cCombo);
-            ReleaseCom(or1); ReleaseCom(or2); ReleaseCom(or3);
-
-            arr = root.FindAllBuildCache(4 /* TreeScope_Descendants */, cond, cr);
-            if (arr is null) return null;
-
-            int len = arr.Length;
-            var candidates = new List<ScannedItem>(len);
-            for (int i = 0; i < len; i++)
-            {
-                IUIAutomationElement? el = null;
-                try
-                {
-                    el = arr.GetElement(i);
-                    if (el is null) continue;
-                    RECT r = el.CachedBoundingRectangle;
-                    int rx = r.left - wr.left;
-                    int ry = r.top - wr.top;
-                    int rw = r.right - r.left;
-                    int rh = r.bottom - r.top;
-                    if (rw <= 0 || rh <= 0)
-                    {
-                        ReleaseCom(el);
-                        continue;
-                    }
-
-                    int ct = el.CachedControlType;
-                    string help1 = ((el.CachedHelpText ?? "").Split('\n')[0]).Trim();
-                    string name = (el.CachedName ?? "").Trim();
-                    bool hasRv = ToBool(el.GetCachedPropertyValue(UIA_IsRangeValuePatternAvailablePropertyId));
-                    bool hasVal = ToBool(el.GetCachedPropertyValue(UIA_IsValuePatternAvailablePropertyId));
-                    bool hasToggle = ToBool(el.GetCachedPropertyValue(UIA_IsTogglePatternAvailablePropertyId));
-                    string val = hasVal ? (el.GetCachedPropertyValue(UIA_ValueValuePropertyId)?.ToString() ?? "") : "";
-                    double min = hasRv ? ToDouble(el.GetCachedPropertyValue(UIA_RangeValueMinimumPropertyId), 0) : 0;
-                    double max = hasRv ? ToDouble(el.GetCachedPropertyValue(UIA_RangeValueMaximumPropertyId), 1) : 1;
-
-                    candidates.Add(new ScannedItem(el, ct, rx, ry, rw, rh, help1, name, val, hasRv, hasVal, hasToggle, min, max));
-                }
-                catch
-                {
-                    ReleaseCom(el);
-                }
-            }
-
-            var map = BuildControlMap(hwnd, winW, winH, winCenterX, candidates, owned);
-            // Release all COM elements we didn't retain in the ControlMap.
-            var keptSet = new HashSet<IUIAutomationElement>(owned, ReferenceEqualityComparer.Instance);
-            foreach (var item in candidates)
-            {
-                if (!keptSet.Contains(item.Element)) ReleaseCom(item.Element);
-            }
-            return map;
-        }
-        finally
-        {
-            ReleaseCom(arr);
-            ReleaseCom(cond);
-            ReleaseCom(cr);
-            ReleaseCom(root);
-        }
+        return map;
     }
 
     private static ControlMap BuildControlMap(
@@ -973,11 +859,11 @@ public sealed partial class RekordboxReader : IDisposable
         int winH,
         double winCenterX,
         List<ScannedItem> items,
-        List<IUIAutomationElement> kept)
+        List<Element> kept)
     {
         var map = new ControlMap(hwnd);
 
-        IUIAutomationElement Keep(ScannedItem item)
+        Element Keep(ScannedItem item)
         {
             kept.Add(item.Element);
             map.TrackOwned(item.Element);
@@ -1007,14 +893,14 @@ public sealed partial class RekordboxReader : IDisposable
         }
 
         // 2. Crossfader & Channel Faders (also define mixer split X)
-        var crossfaderItem = items.FirstOrDefault(i => i.ControlType == UIA_SliderControlTypeId && i.Help1.StartsWith("CROSSFADER", StringComparison.OrdinalIgnoreCase));
+        var crossfaderItem = items.FirstOrDefault(i => i.Kind == Kind.Slider && i.Help1.StartsWith("CROSSFADER", StringComparison.OrdinalIgnoreCase));
         if (crossfaderItem is not null)
             map.Crossfader = KeepRange(crossfaderItem, -10.0, 10.0);
 
         double mixerSplitX = crossfaderItem is not null ? crossfaderItem.Cx : winCenterX;
 
         var chFaders = items
-            .Where(i => i.ControlType == UIA_SliderControlTypeId && i.Help1.StartsWith("Channel Fader", StringComparison.OrdinalIgnoreCase))
+            .Where(i => i.Kind == Kind.Slider && i.Help1.StartsWith("Channel Fader", StringComparison.OrdinalIgnoreCase))
             .OrderBy(i => i.Cx)
             .ToList();
 
@@ -1050,14 +936,14 @@ public sealed partial class RekordboxReader : IDisposable
 
         // 4. CFX (COLOR Knob (Channel):) — prefer matching adjacent '1' / '2' label, fallback to sorted order (3,1,2,4 or 1,2).
         var cfxKnobs = items
-            .Where(i => i.ControlType == UIA_SliderControlTypeId && i.Help1.StartsWith("COLOR Knob (Channel)", StringComparison.OrdinalIgnoreCase))
+            .Where(i => i.Kind == Kind.Slider && i.Help1.StartsWith("COLOR Knob (Channel)", StringComparison.OrdinalIgnoreCase))
             .OrderBy(i => i.Cx)
             .ToList();
 
         if (cfxKnobs.Count > 0)
         {
-            var label1 = items.FirstOrDefault(i => i.ControlType == UIA_TextControlTypeId && i.Name == "1" && Math.Abs(i.Cy - cfxKnobs[0].Cy) < 25);
-            var label2 = items.FirstOrDefault(i => i.ControlType == UIA_TextControlTypeId && i.Name == "2" && Math.Abs(i.Cy - cfxKnobs[0].Cy) < 25);
+            var label1 = items.FirstOrDefault(i => i.Kind == Kind.Text && i.Name == "1" && Math.Abs(i.Cy - cfxKnobs[0].Cy) < 25);
+            var label2 = items.FirstOrDefault(i => i.Kind == Kind.Text && i.Name == "2" && Math.Abs(i.Cy - cfxKnobs[0].Cy) < 25);
 
             ScannedItem? cfx1 = label1 is not null
                 ? cfxKnobs.FirstOrDefault(k => k.Rx > label1.Rx && k.Rx - label1.Rx < 100)
@@ -1077,7 +963,7 @@ public sealed partial class RekordboxReader : IDisposable
 
         // 5. FX Level/Depth & FX On/Off name
         var fxKnobs = items
-            .Where(i => i.ControlType == UIA_SliderControlTypeId && i.Help1.StartsWith("FX Level/Depth knob", StringComparison.OrdinalIgnoreCase))
+            .Where(i => i.Kind == Kind.Slider && i.Help1.StartsWith("FX Level/Depth knob", StringComparison.OrdinalIgnoreCase))
             .OrderBy(i => i.Rx)
             .ToList();
         if (fxKnobs.Count > 0)
@@ -1085,7 +971,7 @@ public sealed partial class RekordboxReader : IDisposable
             var primaryFx = fxKnobs[0];
             map.FxDepth = KeepRange(primaryFx, 0, 1);
             var fxBtn = items
-                .Where(i => i.ControlType == UIA_ButtonControlTypeId && i.Help1.StartsWith("FX On/Off button", StringComparison.OrdinalIgnoreCase))
+                .Where(i => i.Kind == Kind.Button && i.Help1.StartsWith("FX On/Off button", StringComparison.OrdinalIgnoreCase))
                 .OrderBy(i => Math.Abs(i.Rx - primaryFx.Rx) + Math.Abs(i.Ry - primaryFx.Ry))
                 .FirstOrDefault();
             if (fxBtn is not null)
@@ -1115,7 +1001,7 @@ public sealed partial class RekordboxReader : IDisposable
 
             // Time labels: locate remaining "-MM:SS" + ".d" and elapsed "MM:SS" + ".d" in the upper deck area.
             var deckTexts = items
-                .Where(i => InDeck(i) && i.ControlType == UIA_TextControlTypeId && i.Ry > 120 && i.Ry < winH * 0.65 && string.IsNullOrEmpty(i.Help1))
+                .Where(i => InDeck(i) && i.Kind == Kind.Text && i.Ry > 120 && i.Ry < winH * 0.65 && string.IsNullOrEmpty(i.Help1))
                 .ToList();
 
             var tenthsCandidates = deckTexts.Where(i => TenthsRegex().IsMatch(i.Val.Trim()) || TenthsRegex().IsMatch(i.Name)).ToList();
@@ -1210,7 +1096,7 @@ public sealed partial class RekordboxReader : IDisposable
                 .ToList();
             if (padBtns.Count >= 8)
             {
-                var pads = new IUIAutomationElement[8];
+                var pads = new Element[8];
                 for (int i = 0; i < 8; i++) pads[i] = Keep(padBtns[i]);
                 map.Decks[d].Pads = pads;
             }
@@ -1234,7 +1120,7 @@ public sealed partial class RekordboxReader : IDisposable
         Action<int, ScannedItem> assign)
     {
         var matches = items
-            .Where(i => i.ControlType == UIA_SliderControlTypeId &&
+            .Where(i => i.Kind == Kind.Slider &&
                         (i.Help1.StartsWith(eqHelp, StringComparison.OrdinalIgnoreCase) ||
                          i.Help1.StartsWith(stemHelp, StringComparison.OrdinalIgnoreCase)))
             .ToList();
@@ -1253,136 +1139,6 @@ public sealed partial class RekordboxReader : IDisposable
             assign(d, best);
         }
     }
-
-    // ───────────── Safe UIA Property Readers ─────────────
-
-    private static bool TryReadRange(RangeControl ctrl, out double value)
-    {
-        value = 0;
-        long started = UiaStats.Start();
-        try
-        {
-            object? obj = ctrl.Element.GetCurrentPropertyValue(UIA_RangeValueValuePropertyId);
-            if (obj is double d && double.IsFinite(d)) { value = d; return true; }
-            if (obj is float f && float.IsFinite(f)) { value = f; return true; }
-            if (obj is IConvertible c) { value = c.ToDouble(CultureInfo.InvariantCulture); return double.IsFinite(value); }
-            return false;
-        }
-        catch
-        {
-            return false;
-        }
-        finally { UiaStats.Call(started); }
-    }
-
-    private static bool TryReadValueString(IUIAutomationElement el, out string? value)
-    {
-        value = null;
-        long started = UiaStats.Start();
-        try
-        {
-            object? obj = el.GetCurrentPropertyValue(UIA_ValueValuePropertyId);
-            if (obj is string s) { value = s; return true; }
-            object? nameObj = el.GetCurrentPropertyValue(UIA_NamePropertyId);
-            if (nameObj is string n) { value = n; return true; }
-            return false;
-        }
-        catch
-        {
-            return false;
-        }
-        finally { UiaStats.Call(started); }
-    }
-
-    private static bool TryReadName(IUIAutomationElement el, out string? name)
-    {
-        name = null;
-        long started = UiaStats.Start();
-        try
-        {
-            object? obj = el.GetCurrentPropertyValue(UIA_NamePropertyId);
-            if (obj is string s) { name = s; return true; }
-            return false;
-        }
-        catch
-        {
-            return false;
-        }
-        finally { UiaStats.Call(started); }
-    }
-
-    private static bool TryReadTextOrName(IUIAutomationElement el, out string? text)
-    {
-        if (TryReadValueString(el, out text) && !string.IsNullOrEmpty(text)) return true;
-        return TryReadName(el, out text);
-    }
-
-    private static bool TryReadToggle(IUIAutomationElement el, out bool isOn)
-    {
-        isOn = false;
-        long started = UiaStats.Start();
-        try
-        {
-            object? obj = el.GetCurrentPropertyValue(UIA_ToggleToggleStatePropertyId);
-            if (obj is int i) { isOn = i == 1; return true; }
-            if (obj is IConvertible c) { isOn = c.ToInt32(CultureInfo.InvariantCulture) == 1; return true; }
-            return false;
-        }
-        catch
-        {
-            return false;
-        }
-        finally { UiaStats.Call(started); }
-    }
-
-    private static (int Pid, IntPtr Hwnd, string? Version) FindRekordboxProcess()
-    {
-        var procs = Process.GetProcessesByName("rekordbox");
-        int pid = 0;
-        IntPtr hwnd = IntPtr.Zero;
-        string? ver = null;
-        try
-        {
-            foreach (var p in procs)
-            {
-                try
-                {
-                    IntPtr h = p.MainWindowHandle;
-                    if (pid == 0 || (hwnd == IntPtr.Zero && h != IntPtr.Zero))
-                    {
-                        pid = p.Id;
-                        hwnd = h;
-                        try { ver = p.MainModule?.FileVersionInfo.FileVersion; } catch { }
-                    }
-                }
-                catch { }
-                finally { p.Dispose(); }
-            }
-        }
-        catch { }
-        return (pid, hwnd, ver);
-    }
-
-    private static bool ToBool(object? o) => o is bool b && b;
-    private static double ToDouble(object? o, double fallback)
-    {
-        if (o is double d && double.IsFinite(d)) return d;
-        if (o is IConvertible c)
-        {
-            try { double v = c.ToDouble(CultureInfo.InvariantCulture); return double.IsFinite(v) ? v : fallback; }
-            catch { return fallback; }
-        }
-        return fallback;
-    }
-
-    private static void ReleaseCom(object? obj)
-    {
-        if (obj is not null && Marshal.IsComObject(obj))
-        {
-            try { Marshal.ReleaseComObject(obj); } catch { }
-        }
-    }
-
     public void Dispose()
     {
         if (_disposed) return;
@@ -1411,9 +1167,14 @@ public sealed partial class RekordboxReader : IDisposable
 
     // ───────────── Internal Data Models ─────────────
 
+    /// <summary>The five kinds of controls that are read. Everything else in the window is skipped.</summary>
+    private enum Kind { Slider, Text, Edit, Button, Combo }
+
+    private readonly record struct Box(int X, int Y, int W, int H);
+
     private sealed record ScannedItem(
-        IUIAutomationElement Element,
-        int ControlType,
+        Element Element,
+        Kind Kind,
         int Rx,
         int Ry,
         int Rw,
@@ -1431,7 +1192,7 @@ public sealed partial class RekordboxReader : IDisposable
         public double Cy => Ry + Rh * 0.5;
     }
 
-    private sealed record RangeControl(IUIAutomationElement Element, double Min, double Max);
+    private sealed record RangeControl(Element Element, double Min, double Max);
 
     private sealed class DeckControlSet
     {
@@ -1440,40 +1201,40 @@ public sealed partial class RekordboxReader : IDisposable
         public RangeControl? Mid;
         public RangeControl? Low;
         public RangeControl? Cfx;
-        public IUIAutomationElement? Title;
-        public IUIAutomationElement? Artist;
-        public IUIAutomationElement? Key;
-        public IUIAutomationElement? Bpm;
-        public IUIAutomationElement? TrackBpm;
-        public IUIAutomationElement? ElapsedWhole;
-        public IUIAutomationElement? ElapsedTenths;
-        public IUIAutomationElement? RemainingWhole;
-        public IUIAutomationElement? RemainingTenths;
-        public IUIAutomationElement? BeatSync;
-        public IUIAutomationElement[]? Pads;
+        public Element? Title;
+        public Element? Artist;
+        public Element? Key;
+        public Element? Bpm;
+        public Element? TrackBpm;
+        public Element? ElapsedWhole;
+        public Element? ElapsedTenths;
+        public Element? RemainingWhole;
+        public Element? RemainingTenths;
+        public Element? BeatSync;
+        public Element[]? Pads;
     }
 
     private sealed class ControlMap(IntPtr hwnd) : IDisposable
     {
-        private readonly List<IUIAutomationElement> _owned = [];
+        private readonly List<Element> _owned = [];
         public IntPtr Hwnd { get; } = hwnd;
         public bool Readable { get; set; }
         public RangeControl? Crossfader;
         public RangeControl? FxDepth;
-        public IUIAutomationElement? FxButton;
+        public Element? FxButton;
         public bool FxButtonHasToggle;
-        public IUIAutomationElement? CfxButton;
-        public IUIAutomationElement? PcMasterOutToggle;
-        public IUIAutomationElement? MixerVisibleToggle;
-        public IUIAutomationElement? LayoutCombo;
-        public IUIAutomationElement? ModeCombo;
+        public Element? CfxButton;
+        public Element? PcMasterOutToggle;
+        public Element? MixerVisibleToggle;
+        public Element? LayoutCombo;
+        public Element? ModeCombo;
         public DeckControlSet[] Decks { get; } = [new(), new()];
 
-        public void TrackOwned(IUIAutomationElement el) => _owned.Add(el);
+        public void TrackOwned(Element el) => _owned.Add(el);
 
         public void Dispose()
         {
-            foreach (var el in _owned) ReleaseCom(el);
+            foreach (var el in _owned) Release(el);
             _owned.Clear();
         }
     }
@@ -1554,273 +1315,10 @@ public sealed partial class RekordboxReader : IDisposable
             CfxName = CfxName
         };
     }
-
-    // ───────────── UIA COM Interop & Win32 P/Invoke ─────────────
-
-    private const int UIA_BoundingRectanglePropertyId = 30001;
-    private const int UIA_ControlTypePropertyId = 30003;
-    private const int UIA_NamePropertyId = 30005;
-    private const int UIA_HelpTextPropertyId = 30013;
-    private const int UIA_IsRangeValuePatternAvailablePropertyId = 30033;
-    private const int UIA_IsTogglePatternAvailablePropertyId = 30041;
-    private const int UIA_IsValuePatternAvailablePropertyId = 30043;
-    private const int UIA_ValueValuePropertyId = 30045;
-    private const int UIA_RangeValueValuePropertyId = 30047;
-    private const int UIA_RangeValueMinimumPropertyId = 30049;
-    private const int UIA_RangeValueMaximumPropertyId = 30050;
-    private const int UIA_ToggleToggleStatePropertyId = 30086;
-
-    private const int UIA_ButtonControlTypeId = 50000;
-    private const int UIA_ComboBoxControlTypeId = 50003;
-    private const int UIA_EditControlTypeId = 50004;
-    private const int UIA_SliderControlTypeId = 50015;
-    private const int UIA_TextControlTypeId = 50020;
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct RECT { public int left, top, right, bottom; }
-
-    [DllImport("user32.dll", ExactSpelling = true)]
-    private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
-
-    [DllImport("user32.dll", ExactSpelling = true)]
-    private static extern bool IsIconic(IntPtr hWnd);
-
-    [DllImport("user32.dll", ExactSpelling = true)]
-    private static extern bool IsWindow(IntPtr hWnd);
-
-    [ComImport, Guid("ff48dba4-60ef-4201-aa87-54103eef594e")]
-    private class CUIAutomation { }
-
-    [ComImport, Guid("e22ad333-b25f-460c-83d0-0581107395c9")]
-    private class CUIAutomation8 { }
-
-    [ComImport, Guid("30cbe57d-d9d0-452a-ab13-7ac5ac4825ee"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IUIAutomation
-    {
-        int CompareElements(IUIAutomationElement el1, IUIAutomationElement el2);
-        int CompareRuntimeIds(IntPtr r1, IntPtr r2);
-        IUIAutomationElement GetRootElement();
-        IUIAutomationElement ElementFromHandle(IntPtr hwnd);
-        IUIAutomationElement ElementFromPoint(long pt);
-        IUIAutomationElement GetFocusedElement();
-        IUIAutomationElement GetRootElementBuildCache(IUIAutomationCacheRequest cr);
-        IUIAutomationElement ElementFromHandleBuildCache(IntPtr hwnd, IUIAutomationCacheRequest cr);
-        IUIAutomationElement ElementFromPointBuildCache(long pt, IUIAutomationCacheRequest cr);
-        IUIAutomationElement GetFocusedElementBuildCache(IUIAutomationCacheRequest cr);
-        IntPtr CreateTreeWalker(IUIAutomationCondition c);
-        IntPtr ControlViewWalker { get; }
-        IntPtr ContentViewWalker { get; }
-        IntPtr RawViewWalker { get; }
-        IUIAutomationCondition RawViewCondition { get; }
-        IUIAutomationCondition ControlViewCondition { get; }
-        IUIAutomationCondition ContentViewCondition { get; }
-        IUIAutomationCacheRequest CreateCacheRequest();
-        IUIAutomationCondition CreateTrueCondition();
-        IUIAutomationCondition CreateFalseCondition();
-        IUIAutomationCondition CreatePropertyCondition(int propertyId, [MarshalAs(UnmanagedType.Struct)] object value);
-        IUIAutomationCondition CreatePropertyConditionEx(int propertyId, [MarshalAs(UnmanagedType.Struct)] object value, int flags);
-        IUIAutomationCondition CreateAndCondition(IUIAutomationCondition c1, IUIAutomationCondition c2);
-        IUIAutomationCondition CreateAndConditionFromArray(IUIAutomationCondition[] c);
-        IUIAutomationCondition CreateAndConditionFromNativeArray(IntPtr c, int n);
-        IUIAutomationCondition CreateOrCondition(IUIAutomationCondition c1, IUIAutomationCondition c2);
-        IUIAutomationCondition CreateOrConditionFromArray(IUIAutomationCondition[] c);
-        IUIAutomationCondition CreateOrConditionFromNativeArray(IntPtr c, int n);
-        IUIAutomationCondition CreateNotCondition(IUIAutomationCondition c);
-        void AddAutomationEventHandler(int eventId, IUIAutomationElement element, int scope, IUIAutomationCacheRequest cr, IntPtr handler);
-        void RemoveAutomationEventHandler(int eventId, IUIAutomationElement element, IntPtr handler);
-        void AddPropertyChangedEventHandlerNativeArray(IUIAutomationElement element, int scope, IUIAutomationCacheRequest cr, IntPtr handler, IntPtr props, int count);
-        void AddPropertyChangedEventHandler(IUIAutomationElement element, int scope, IUIAutomationCacheRequest cr, IntPtr handler, IntPtr props);
-        void RemovePropertyChangedEventHandler(IUIAutomationElement element, IntPtr handler);
-        void AddStructureChangedEventHandler(IUIAutomationElement element, int scope, IUIAutomationCacheRequest cr, IntPtr handler);
-        void RemoveStructureChangedEventHandler(IUIAutomationElement element, IntPtr handler);
-        void AddFocusChangedEventHandler(IUIAutomationCacheRequest cr, IntPtr handler);
-        void RemoveFocusChangedEventHandler(IntPtr handler);
-        void RemoveAllEventHandlers();
-        IntPtr IntNativeArrayToSafeArray(IntPtr array, int arrayCount);
-        IntPtr IntSafeArrayToNativeArray(IntPtr intArray, out int arrayCount);
-        int RectToVariant(RECT rc, out object var);
-        int VariantToRect(object var, out RECT rc);
-        IntPtr SafeArrayToRectNativeArray(IntPtr rects, out int rectArrayCount);
-        IntPtr CreateProxyFactoryEntry(IntPtr factory);
-        IntPtr ProxyFactoryMapping { get; }
-        string GetPropertyProgrammaticName(int property);
-        string GetPatternProgrammaticName(int pattern);
-        void PollForPotentialSupportedPatterns(IUIAutomationElement pElement, out IntPtr patternIds, out IntPtr patternNames);
-        void PollForPotentialSupportedProperties(IUIAutomationElement pElement, out IntPtr propertyIds, out IntPtr propertyNames);
-        int CheckNotSupported(object value);
-        object ReservedNotSupportedValue { [return: MarshalAs(UnmanagedType.IUnknown)] get; }
-        object ReservedMixedAttributeValue { [return: MarshalAs(UnmanagedType.IUnknown)] get; }
-        IUIAutomationElement ElementFromIAccessible(IntPtr accessible, int childId);
-        IUIAutomationElement ElementFromIAccessibleBuildCache(IntPtr accessible, int childId, IUIAutomationCacheRequest cr);
-    }
-
-    [ComImport, Guid("34723aff-0c9d-49d0-9896-7ab52df8cd8a"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IUIAutomation2 : IUIAutomation
-    {
-        // Redeclare base vtable slots for explicit COM inheritance in .NET interop.
-        new int CompareElements(IUIAutomationElement el1, IUIAutomationElement el2);
-        new int CompareRuntimeIds(IntPtr r1, IntPtr r2);
-        new IUIAutomationElement GetRootElement();
-        new IUIAutomationElement ElementFromHandle(IntPtr hwnd);
-        new IUIAutomationElement ElementFromPoint(long pt);
-        new IUIAutomationElement GetFocusedElement();
-        new IUIAutomationElement GetRootElementBuildCache(IUIAutomationCacheRequest cr);
-        new IUIAutomationElement ElementFromHandleBuildCache(IntPtr hwnd, IUIAutomationCacheRequest cr);
-        new IUIAutomationElement ElementFromPointBuildCache(long pt, IUIAutomationCacheRequest cr);
-        new IUIAutomationElement GetFocusedElementBuildCache(IUIAutomationCacheRequest cr);
-        new IntPtr CreateTreeWalker(IUIAutomationCondition c);
-        new IntPtr ControlViewWalker { get; }
-        new IntPtr ContentViewWalker { get; }
-        new IntPtr RawViewWalker { get; }
-        new IUIAutomationCondition RawViewCondition { get; }
-        new IUIAutomationCondition ControlViewCondition { get; }
-        new IUIAutomationCondition ContentViewCondition { get; }
-        new IUIAutomationCacheRequest CreateCacheRequest();
-        new IUIAutomationCondition CreateTrueCondition();
-        new IUIAutomationCondition CreateFalseCondition();
-        new IUIAutomationCondition CreatePropertyCondition(int propertyId, [MarshalAs(UnmanagedType.Struct)] object value);
-        new IUIAutomationCondition CreatePropertyConditionEx(int propertyId, [MarshalAs(UnmanagedType.Struct)] object value, int flags);
-        new IUIAutomationCondition CreateAndCondition(IUIAutomationCondition c1, IUIAutomationCondition c2);
-        new IUIAutomationCondition CreateAndConditionFromArray(IUIAutomationCondition[] c);
-        new IUIAutomationCondition CreateAndConditionFromNativeArray(IntPtr c, int n);
-        new IUIAutomationCondition CreateOrCondition(IUIAutomationCondition c1, IUIAutomationCondition c2);
-        new IUIAutomationCondition CreateOrConditionFromArray(IUIAutomationCondition[] c);
-        new IUIAutomationCondition CreateOrConditionFromNativeArray(IntPtr c, int n);
-        new IUIAutomationCondition CreateNotCondition(IUIAutomationCondition c);
-        new void AddAutomationEventHandler(int eventId, IUIAutomationElement element, int scope, IUIAutomationCacheRequest cr, IntPtr handler);
-        new void RemoveAutomationEventHandler(int eventId, IUIAutomationElement element, IntPtr handler);
-        new void AddPropertyChangedEventHandlerNativeArray(IUIAutomationElement element, int scope, IUIAutomationCacheRequest cr, IntPtr handler, IntPtr props, int count);
-        new void AddPropertyChangedEventHandler(IUIAutomationElement element, int scope, IUIAutomationCacheRequest cr, IntPtr handler, IntPtr props);
-        new void RemovePropertyChangedEventHandler(IUIAutomationElement element, IntPtr handler);
-        new void AddStructureChangedEventHandler(IUIAutomationElement element, int scope, IUIAutomationCacheRequest cr, IntPtr handler);
-        new void RemoveStructureChangedEventHandler(IUIAutomationElement element, IntPtr handler);
-        new void AddFocusChangedEventHandler(IUIAutomationCacheRequest cr, IntPtr handler);
-        new void RemoveFocusChangedEventHandler(IntPtr handler);
-        new void RemoveAllEventHandlers();
-        new IntPtr IntNativeArrayToSafeArray(IntPtr array, int arrayCount);
-        new IntPtr IntSafeArrayToNativeArray(IntPtr intArray, out int arrayCount);
-        new int RectToVariant(RECT rc, out object var);
-        new int VariantToRect(object var, out RECT rc);
-        new IntPtr SafeArrayToRectNativeArray(IntPtr rects, out int rectArrayCount);
-        new IntPtr CreateProxyFactoryEntry(IntPtr factory);
-        new IntPtr ProxyFactoryMapping { get; }
-        new string GetPropertyProgrammaticName(int property);
-        new string GetPatternProgrammaticName(int pattern);
-        new void PollForPotentialSupportedPatterns(IUIAutomationElement pElement, out IntPtr patternIds, out IntPtr patternNames);
-        new void PollForPotentialSupportedProperties(IUIAutomationElement pElement, out IntPtr propertyIds, out IntPtr propertyNames);
-        new int CheckNotSupported(object value);
-        new object ReservedNotSupportedValue { [return: MarshalAs(UnmanagedType.IUnknown)] get; }
-        new object ReservedMixedAttributeValue { [return: MarshalAs(UnmanagedType.IUnknown)] get; }
-        new IUIAutomationElement ElementFromIAccessible(IntPtr accessible, int childId);
-        new IUIAutomationElement ElementFromIAccessibleBuildCache(IntPtr accessible, int childId, IUIAutomationCacheRequest cr);
-
-        int AutoSetFocus { get; set; }
-        uint ConnectionTimeout { get; set; }
-        uint TransactionTimeout { get; set; }
-    }
-
-    [ComImport, Guid("d22108aa-8ac5-49a5-837b-37bbb3d7591e"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IUIAutomationElement
-    {
-        void SetFocus();
-        IntPtr GetRuntimeId();
-        IUIAutomationElement FindFirst(int scope, IUIAutomationCondition c);
-        IUIAutomationElementArray FindAll(int scope, IUIAutomationCondition c);
-        IUIAutomationElement FindFirstBuildCache(int scope, IUIAutomationCondition c, IUIAutomationCacheRequest cr);
-        IUIAutomationElementArray FindAllBuildCache(int scope, IUIAutomationCondition c, IUIAutomationCacheRequest cr);
-        IUIAutomationElement BuildUpdatedCache(IUIAutomationCacheRequest cr);
-        [return: MarshalAs(UnmanagedType.Struct)] object GetCurrentPropertyValue(int propertyId);
-        [return: MarshalAs(UnmanagedType.Struct)] object GetCurrentPropertyValueEx(int propertyId, int ignoreDefaultValue);
-        [return: MarshalAs(UnmanagedType.Struct)] object GetCachedPropertyValue(int propertyId);
-        [return: MarshalAs(UnmanagedType.Struct)] object GetCachedPropertyValueEx(int propertyId, int ignoreDefaultValue);
-        [return: MarshalAs(UnmanagedType.IUnknown)] object GetCurrentPatternAs(int patternId, ref Guid riid);
-        [return: MarshalAs(UnmanagedType.IUnknown)] object GetCachedPatternAs(int patternId, ref Guid riid);
-        [return: MarshalAs(UnmanagedType.IUnknown)] object GetCurrentPattern(int patternId);
-        [return: MarshalAs(UnmanagedType.IUnknown)] object GetCachedPattern(int patternId);
-        IUIAutomationElement GetCachedParent();
-        IUIAutomationElementArray GetCachedChildren();
-        int CurrentProcessId { get; }
-        int CurrentControlType { get; }
-        string CurrentLocalizedControlType { [return: MarshalAs(UnmanagedType.BStr)] get; }
-        string CurrentName { [return: MarshalAs(UnmanagedType.BStr)] get; }
-        string CurrentAcceleratorKey { [return: MarshalAs(UnmanagedType.BStr)] get; }
-        string CurrentAccessKey { [return: MarshalAs(UnmanagedType.BStr)] get; }
-        int CurrentHasKeyboardFocus { get; }
-        int CurrentIsKeyboardFocusable { get; }
-        int CurrentIsEnabled { get; }
-        string CurrentAutomationId { [return: MarshalAs(UnmanagedType.BStr)] get; }
-        string CurrentClassName { [return: MarshalAs(UnmanagedType.BStr)] get; }
-        string CurrentHelpText { [return: MarshalAs(UnmanagedType.BStr)] get; }
-        int CurrentCulture { get; }
-        int CurrentIsControlElement { get; }
-        int CurrentIsContentElement { get; }
-        int CurrentIsPassword { get; }
-        IntPtr CurrentNativeWindowHandle { get; }
-        string CurrentItemType { [return: MarshalAs(UnmanagedType.BStr)] get; }
-        int CurrentIsOffscreen { get; }
-        int CurrentOrientation { get; }
-        string CurrentFrameworkId { [return: MarshalAs(UnmanagedType.BStr)] get; }
-        int CurrentIsRequiredForForm { get; }
-        string CurrentItemStatus { [return: MarshalAs(UnmanagedType.BStr)] get; }
-        RECT CurrentBoundingRectangle { get; }
-        IUIAutomationElement CurrentLabeledBy { get; }
-        string CurrentAriaRole { [return: MarshalAs(UnmanagedType.BStr)] get; }
-        string CurrentAriaProperties { [return: MarshalAs(UnmanagedType.BStr)] get; }
-        int CurrentIsDataValidForForm { get; }
-        IUIAutomationElementArray CurrentControllerFor { get; }
-        IUIAutomationElementArray CurrentDescribedBy { get; }
-        IUIAutomationElementArray CurrentFlowsTo { get; }
-        string CurrentProviderDescription { [return: MarshalAs(UnmanagedType.BStr)] get; }
-        int CachedProcessId { get; }
-        int CachedControlType { get; }
-        string CachedLocalizedControlType { [return: MarshalAs(UnmanagedType.BStr)] get; }
-        string CachedName { [return: MarshalAs(UnmanagedType.BStr)] get; }
-        string CachedAcceleratorKey { [return: MarshalAs(UnmanagedType.BStr)] get; }
-        string CachedAccessKey { [return: MarshalAs(UnmanagedType.BStr)] get; }
-        int CachedHasKeyboardFocus { get; }
-        int CachedIsKeyboardFocusable { get; }
-        int CachedIsEnabled { get; }
-        string CachedAutomationId { [return: MarshalAs(UnmanagedType.BStr)] get; }
-        string CachedClassName { [return: MarshalAs(UnmanagedType.BStr)] get; }
-        string CachedHelpText { [return: MarshalAs(UnmanagedType.BStr)] get; }
-        int CachedCulture { get; }
-        int CachedIsControlElement { get; }
-        int CachedIsContentElement { get; }
-        int CachedIsPassword { get; }
-        IntPtr CachedNativeWindowHandle { get; }
-        string CachedItemType { [return: MarshalAs(UnmanagedType.BStr)] get; }
-        int CachedIsOffscreen { get; }
-        int CachedOrientation { get; }
-        string CachedFrameworkId { [return: MarshalAs(UnmanagedType.BStr)] get; }
-        int CachedIsRequiredForForm { get; }
-        string CachedItemStatus { [return: MarshalAs(UnmanagedType.BStr)] get; }
-        RECT CachedBoundingRectangle { get; }
-    }
-
-    [ComImport, Guid("14314595-b4bc-4055-95f2-58f2e42c9855"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IUIAutomationElementArray
-    {
-        int Length { get; }
-        IUIAutomationElement GetElement(int index);
-    }
-
-    [ComImport, Guid("352ffba8-0973-437c-a61f-f64cafd81df9"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IUIAutomationCondition { }
-
-    [ComImport, Guid("b32a92b5-bc25-4078-9c08-d7ee95c48e03"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IUIAutomationCacheRequest
-    {
-        void AddProperty(int propertyId);
-        void AddPattern(int patternId);
-        IUIAutomationCacheRequest Clone();
-        int TreeScope { get; set; }
-        IUIAutomationCondition TreeFilter { get; set; }
-        int AutomationElementMode { get; set; }
-    }
 }
 
 /// <summary>How long rekordbox takes to answer. Only collected and printed by --probe.</summary>
-internal static class UiaStats
+internal static class ReadStats
 {
     public static bool Enabled;
     private static readonly List<double> Calls = [];

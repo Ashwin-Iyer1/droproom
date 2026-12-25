@@ -374,7 +374,7 @@ public static class Program
         float maxPeak = 0;
         TrackMsg?[] foundTracks = [null, null];
 
-        UiaStats.Enabled = true;
+        ReadStats.Enabled = true;
         var sw = Stopwatch.StartNew();
         static double CpuMs(string name) { double sum = 0; foreach (var p in Process.GetProcessesByName(name)) using (p) try { sum += p.TotalProcessorTime.TotalMilliseconds; } catch { } return sum; }
         double rbCpu = CpuMs("rekordbox"), ownCpu = Process.GetCurrentProcess().TotalProcessorTime.TotalMilliseconds;
@@ -461,7 +461,7 @@ public static class Program
             if (tr is not null)
                 Console.WriteLine($"  track   : confidence={tr.Confidence:F3} dur={tr.DurationSec:F1}s beats={tr.Beats.T.Length} mood={tr.Mood ?? "null"} phrases={tr.Phrases.Length} cues={tr.Cues.Length} wave={tr.Wave.Level.Length} perBeat={tr.PerBeat.Low.Length}");
         }
-        Console.WriteLine($"uia       : {UiaStats.Report(sw.Elapsed.TotalSeconds)}");
+        Console.WriteLine($"uia       : {ReadStats.Report(sw.Elapsed.TotalSeconds)}");
         Console.WriteLine($"cpu       : rekordbox {rbCpu:F0} %, bridge {ownCpu:F0} % of one core");
         Console.WriteLine($"audio     : source={auSt.Source} state={auSt.State} device={auSt.Device ?? "null"} sr={auSt.SampleRate} peak={auSt.Peak:F4} maxPeak={maxPeak:F4} packets={audioPackets} frames={audioFramesTotal} effRate={effRate:F1}Hz silent={audioSilent} discont={audioDisconts} lineInputs={auSt.LineInputs.Length}");
         Console.WriteLine($"midi      : present={miSt.Present} open={miSt.Open} busy={miSt.Busy} device={miSt.Device ?? "null"}");
