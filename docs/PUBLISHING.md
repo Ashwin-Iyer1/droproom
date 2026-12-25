@@ -102,15 +102,16 @@ The folder is about 45 MB, far below itch.io's limits ([500 MB, 1,000 files](htt
 The finished apps are at [Releases](https://github.com/Ashwin-Iyer1/droproom/releases/latest), and the README links to them. For the next version, with the number of your version instead of 1.2.0:
 
 1. Change the version in `package.json` and `package-lock.json` (`npm version 1.2.0 --no-git-tag-version`), commit and push.
-2. Let GitHub build the Mac version from that commit and fetch it:
+2. Let GitHub build both versions from that commit and fetch them:
 
    ```
-   gh workflow run build.yml -f system=mac
+   gh workflow run build.yml -f system=both
    gh run watch
    gh run download --name droproom-macOS --dir release
+   gh run download --name droproom-Windows --dir release
    ```
 
-3. Build the Windows version from the same commit: `npm run release -- --zip 1`. Go through the checklist below.
+3. Go through the checklist below. Do not start the Mac download on a Mac that has a Droproom signed with your own certificate: both have the same name for macOS, and the permissions of your own one could get lost.
 4. Write `notes.md` for the people who download it: what is new, the warning about flashing lights, how to get past the warning at the first start. Then:
 
    ```
@@ -121,7 +122,7 @@ The finished apps are at [Releases](https://github.com/Ashwin-Iyer1/droproom/rel
 
 - [ ] new version number in `package.json`
 - [ ] `npm run typecheck`, `npm test`, `npm run test:app`
-- [ ] `npm run release -- --zip 1`, never with `--fuses 0`
-- [ ] unpack the zip on a PC without developer tools and start it once
+- [ ] a zip that was built at home comes from `npm run release -- --zip 1`, never with `--fuses 0`
+- [ ] unpack the zip into a new folder and start it once, best on a PC without developer tools: `node tests/e2e/start.mjs --exe <folder>/Droproom/Droproom.exe`
 - [ ] flashing: `node tools/light-levels.mjs --from 318 --calm 1` stays below 3 flashes a second
 - [ ] the page says what is new
