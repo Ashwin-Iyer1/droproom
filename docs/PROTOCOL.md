@@ -54,7 +54,7 @@ Text frames are JSON, binary frames are sound. All times are milliseconds of one
 | `fader` | 0 … 1 | channel fader |
 | `cfx` | -1 … 1 | filter knob, 0 = off |
 | `crossfader` | -1 … 1 | |
-| `bpm`, `trackBpm` | | as shown now, and of the original track |
+| `bpm`, `trackBpm` | | as shown now, and of the original track. 0 = an empty deck |
 | `elapsed` | seconds | the time display, steps of 0.1 s. **Repeat it with every reading** until 1.5 s after its last change: only a reading that shows the same time again proves that the deck stopped |
 | `elapsedAge` | milliseconds | how old the reading of `elapsed` was at `time` |
 | `loaded`, `title`, `artist`, `key`, `sync`, `remaining` | | |

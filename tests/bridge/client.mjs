@@ -146,8 +146,9 @@ function createValidator() {
     if (d.title !== undefined && typeof d.title !== 'string') err(`deck${idx}.title not string`);
     if (d.artist !== undefined && typeof d.artist !== 'string') err(`deck${idx}.artist not string`);
     if (d.key !== undefined && typeof d.key !== 'string') err(`deck${idx}.key not string`);
-    optNum(d.bpm, `deck${idx}.bpm`, 1, 400);
-    optNum(d.trackBpm, `deck${idx}.trackBpm`, 1, 400);
+    // 0 = an empty deck, or a track whose tempo has not been read yet
+    if (d.bpm !== 0) optNum(d.bpm, `deck${idx}.bpm`, 1, 400);
+    if (d.trackBpm !== 0) optNum(d.trackBpm, `deck${idx}.trackBpm`, 1, 400);
     optNum(d.elapsed, `deck${idx}.elapsed`, 0, 86400);
     optNum(d.remaining, `deck${idx}.remaining`, 0, 86400);
     if (d.playing !== undefined && typeof d.playing !== 'boolean') err(`deck${idx}.playing not boolean`);

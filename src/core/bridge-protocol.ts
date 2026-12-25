@@ -77,7 +77,7 @@ export interface RbDeckDelta {
   title?: string;
   artist?: string;
   key?: string;
-  /** current BPM as shown (tempo fader applied) */
+  /** current BPM as shown (tempo fader applied). 0 = none: the deck is empty, or a new track whose tempo has not been read yet */
   bpm?: number;
   /** original BPM of the track if shown */
   trackBpm?: number;

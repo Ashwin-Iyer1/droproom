@@ -82,14 +82,28 @@ func now() -> Double { ProcessInfo.processInfo.systemUptime }
 func words(_ deck: Int, y: Double, w: Double) -> [Control] { board.controls.filter { $0.row.role == "AXStaticText" && $0.deck == deck && $0.row.y == y && $0.row.w == w } }
 
 /// the four labels of the time: "-02:16" ".4" "01:13" ".6"
+func timeLabels(_ deck: Int) -> [Control] {
+    board.controls.filter { $0.row.role == "AXStaticText" && $0.deck == deck && $0.row.y == 227 && $0.row.h == 16 }.sorted { $0.row.x < $1.row.x }
+}
 func showTime(_ deck: Int) {
-    let r = records[deck], at = min(r.length, max(0, r.at + (r.playing ? now() - r.since : 0)))
-    let labels = board.controls.filter { $0.row.role == "AXStaticText" && $0.deck == deck && $0.row.y == 227 && $0.row.h == 16 }.sorted { $0.row.x < $1.row.x }
+    let r = records[deck], at = min(r.length, max(0, r.at + (r.playing ? now() - r.since : 0))), labels = timeLabels(deck)
     for (i, seconds) in [r.length - at, at].enumerated() {
         let tenths = Int(seconds * 10 + 1e-6)
         let texts = [String(format: "%@%02d:%02d", i == 0 ? "-" : "", tenths / 600, tenths / 10 % 60), ".\(tenths % 10)"]
         for k in 0..<2 where labels[i * 2 + k].text != texts[k] { labels[i * 2 + k].text = texts[k] }
     }
+}
+
+// the records lie where they were when the window was written down
+for deck in 1...2 {
+    let shown = timeLabels(deck).map { $0.text ?? "" }
+    func seconds(_ whole: String, _ tenths: String) -> Double {
+        let parts = whole.trimmingCharacters(in: ["-"]).split(separator: ":").compactMap { Double($0) }
+        return parts.count == 2 ? parts[0] * 60 + parts[1] + (Double("0" + tenths) ?? 0) : 0
+    }
+    guard shown.count == 4 else { print("no time labels on deck \(deck)"); exit(1) }
+    records[deck].at = seconds(shown[2], shown[3])
+    records[deck].length = records[deck].at + seconds(shown[0], shown[1])
 }
 
 func obey(_ line: String) {

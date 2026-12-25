@@ -39,6 +39,12 @@ const rekordbox = spawn(fake, [join(root, 'tests/bridge/rekordbox-mac-window.jso
 await new Promise((done) => rekordbox.stdout.on('data', (d) => { for (const l of String(d).split('\n').filter(Boolean)) { if (l === 'ready') done(); else console.log(`     [rekordbox] ${l}`); } }));
 const say = (command) => rekordbox.stdin.write(`${JSON.stringify(command)}\n`);
 
+// first the helper alone: may this terminal look at other windows at all?
+const helper = exe ? join(exe, 'Contents/Resources/bridge/DroproomBridge') : join(root, 'dist-bridge/DroproomBridge');
+const seen = spawnSync(helper, ['--probe', '3'], { encoding: 'utf8' }).stdout ?? '';
+if (!question && !seen.includes('allowed=True')) { rekordbox.stdin.end(); console.log('This terminal may not look at other windows: System Settings, Privacy & Security, Accessibility.'); process.exit(1); }
+if (!question) check('the helper reads the window', /running=True ver=7\.3\.0 .*readable=True mixerVisible=True/.test(seen), seen.split('\n').filter((l) => /^(rekordbox|window) .*(ver=|reads=)/.test(l)).join(' | '));
+
 const port = 9400 + (process.pid % 500), flags = [`--remote-debugging-port=${port}`], env = { ...process.env, DROPROOM_TEST: 'start=1' };
 // macOS holds the program responsible that started the app: this terminal, or with `open` the app itself
 const app = question ? spawn('open', ['-W', '-n', '-g', '--env', 'DROPROOM_TEST=start=1', exe, '--args', ...flags], { stdio: 'ignore' })
