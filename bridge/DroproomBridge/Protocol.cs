@@ -4,12 +4,13 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using System.Threading.Channels;
 
 namespace DroproomBridge;
 
 /// <summary>
-/// Monotonic high-resolution bridge clock in milliseconds from QueryPerformanceCounter.
+/// Monotonic high-resolution bridge clock in milliseconds: QueryPerformanceCounter on Windows, mach_absolute_time on a Mac.
 /// </summary>
 public static class Clock
 {
@@ -31,15 +32,9 @@ public static class Protocol
     public const ushort AudioFlagDiscontinuity = 1;
     public const ushort AudioFlagSilent = 2;
 
-    public static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        DefaultIgnoreCondition = JsonIgnoreCondition.Never,
-        WriteIndented = false,
-        NumberHandling = JsonNumberHandling.Strict
-    };
-
-    public static string Serialize<T>(T msg) => JsonSerializer.Serialize(msg, JsonOptions);
+    public static string Serialize<T>(T msg) => JsonSerializer.Serialize(msg, TypeOf<T>());
+    public static T? Deserialize<T>(string json) => JsonSerializer.Deserialize(json, TypeOf<T>());
+    private static JsonTypeInfo<T> TypeOf<T>() => (JsonTypeInfo<T>)Messages.Default.GetTypeInfo(typeof(T))!;
 
     /// <summary>
     /// Encodes an interleaved stereo float32 audio frame into the 24-byte LE header + payload wire format.
@@ -141,6 +136,22 @@ public static class Protocol
     public static double Round2(double v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
 }
 
+/// <summary>
+/// How the messages are written as JSON, worked out while building: the Mac's helper is machine code and cannot look at types while
+/// it runs. Every type that is sent on its own has to be listed.
+/// </summary>
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, GenerationMode = JsonSourceGenerationMode.Metadata)]
+[JsonSerializable(typeof(BridgeReady))]
+[JsonSerializable(typeof(HelloMsg))]
+[JsonSerializable(typeof(StatusMsg))]
+[JsonSerializable(typeof(RbMsg))]
+[JsonSerializable(typeof(TrackMsg))]
+[JsonSerializable(typeof(WindowMsg))]
+[JsonSerializable(typeof(MidiMsg))]
+[JsonSerializable(typeof(PongMsg))]
+[JsonSerializable(typeof(LogMsg))]
+internal sealed partial class Messages : JsonSerializerContext;
+
 // ───────────── Ready line ─────────────
 
 public sealed record BridgeReady(bool Ready, int Version, int Port, string Token);
@@ -160,7 +171,9 @@ public sealed record RekordboxStatus(
     bool? PcMasterOut,
     string? Layout,
     string? Mode,
-    string? Problem);
+    string? Problem,
+    // only on a Mac: may Droproom read other windows (System Settings, Privacy & Security, Accessibility)?
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Allowed = null);
 
 public sealed record AudioStatus(
     string Source,

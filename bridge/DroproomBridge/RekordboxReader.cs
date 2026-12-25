@@ -20,6 +20,7 @@ public sealed partial class RekordboxReader : IDisposable
     private const double FirstRescanDelayMs = 1500.0;
     private const double KeepReportingMs = 1500.0;   // an unchanged time is repeated this long: it proves that the deck stopped
     private const double WindowIntervalMs = 100.0;   // 10 Hz: where the window is
+    private const int LooksForMissing = 5;           // so often the window is searched for controls that should be there
 
     private readonly Action<RbMsg> _onRbDelta;
     private readonly Action<RekordboxStatus> _onStatus;
@@ -48,6 +49,7 @@ public sealed partial class RekordboxReader : IDisposable
     private readonly string[] _lastLookupKey = ["", ""];
     private readonly double[] _lookupDueMs = [double.PositiveInfinity, double.PositiveInfinity];
     private volatile bool _lookupAgain;
+    private int _looksLeft = LooksForMissing;
 
     // Pending coalesced delta for 60 Hz output cap.
     private RbDeckDelta[] _pendingDecks = [new(), new()];
@@ -128,6 +130,7 @@ public sealed partial class RekordboxReader : IDisposable
         {
             while (!_cts.IsCancellationRequested)
             {
+                using var round = new ReadRound();
                 double now = Clock.NowMs();
 
                 // Swap in any newly scanned ControlMap cleanly at tick boundary and dispose the old one.
@@ -164,6 +167,7 @@ public sealed partial class RekordboxReader : IDisposable
 
                         _activeMap?.Dispose();
                         _activeMap = null;
+                        _looksLeft = LooksForMissing;
                         ResetDeckAndMixerState();
 
                         if (currentPid == 0)
@@ -180,6 +184,11 @@ public sealed partial class RekordboxReader : IDisposable
                             lastRescanTriggerMs = now;
                             RequestScan();
                         }
+                    }
+                    else if (MayRead() != _status.Allowed)
+                    {
+                        // the owner has just allowed it (or taken it back)
+                        UpdateStatus(_status.Running, _status.Version, _status.Pid, _status.Readable, _status.MixerVisible, _status.PcMasterOut, _status.Layout, _status.Mode);
                     }
                 }
 
@@ -221,8 +230,16 @@ public sealed partial class RekordboxReader : IDisposable
                         PollMetaTier(map, procVersion, currentPid, ref hadError, ref structuralChange);
                     }
 
+                    if (structuralChange) _looksLeft = LooksForMissing;
                     if (structuralChange && now - lastRescanTriggerMs >= 800.0)
                     {
+                        lastRescanTriggerMs = now;
+                        RequestScan();
+                    }
+                    else if (_looksLeft > 0 && now - lastRescanTriggerMs >= 1200.0 && IsMissingControls(map))
+                    {
+                        // rekordbox has just been started, or a deck that was empty got its BPM display with the first track
+                        _looksLeft--;
                         lastRescanTriggerMs = now;
                         RequestScan();
                     }
@@ -263,6 +280,13 @@ public sealed partial class RekordboxReader : IDisposable
             _activeMap = null;
             Interlocked.Exchange(ref _pendingMap, null)?.Dispose();
         }
+    }
+
+    private bool IsMissingControls(ControlMap map)
+    {
+        if (!map.Complete) return true;
+        for (int d = 0; d < 2; d++) if (map.Decks[d].Bpm is null && _decks[d].Loaded == true) return true;
+        return false;
     }
 
     private void PollWindowRect(IntPtr hwnd)
@@ -471,6 +495,7 @@ public sealed partial class RekordboxReader : IDisposable
                     if (_decks[d].Loaded != loaded || _decks[d].Title != cleanTitle)
                     {
                         titleChanged = true;
+                        _looksLeft = LooksForMissing;
                         ForgetTrack(d);
                         SetDeckBool(d, ref _decks[d].Loaded, loaded, (delta, val) => delta.Loaded = val);
                         SetDeckString(d, ref _decks[d].Title, cleanTitle, (delta, val) => delta.Title = val);
@@ -630,6 +655,7 @@ public sealed partial class RekordboxReader : IDisposable
             _lookupDueMs[d] = nowMs + (key.Length == 0 ? 0.0 : 350.0); // until the other labels have followed the title
         }
         if (nowMs < _lookupDueMs[d]) return;
+        if (dm.Bpm is null && key.Length > 0 && _looksLeft > 0) return; // the tempo helps to tell two versions apart, and its display is being looked for
         _lookupDueMs[d] = double.PositiveInfinity;
 
         ReadElapsed(d, dm, checkWhole: true);
@@ -643,8 +669,9 @@ public sealed partial class RekordboxReader : IDisposable
 
     private void UpdateStatus(bool running, string? version, int? pid, bool readable, bool? mixerVisible, bool? pcMasterOut, string? layout, string? mode)
     {
-        string? problem = ComputeProblem(running, readable, mixerVisible, pcMasterOut, mode, _windowMinimized);
-        var next = new RekordboxStatus(running, version, pid, readable, mixerVisible, pcMasterOut, layout, mode, problem);
+        bool? allowed = MayRead();
+        string? problem = ComputeProblem(running, readable, mixerVisible, NeedsPcMasterOut ? pcMasterOut : null, mode, _windowMinimized, allowed);
+        var next = new RekordboxStatus(running, version, pid, readable, mixerVisible, pcMasterOut, layout, mode, problem, allowed);
         bool changed;
         lock (_stateLock)
         {
@@ -654,9 +681,10 @@ public sealed partial class RekordboxReader : IDisposable
         if (changed) _onStatus(next);
     }
 
-    public static string? ComputeProblem(bool running, bool readable, bool? mixerVisible, bool? pcMasterOut, string? mode, bool minimized)
+    public static string? ComputeProblem(bool running, bool readable, bool? mixerVisible, bool? pcMasterOut, string? mode, bool minimized, bool? allowed = null)
     {
         if (!running) return "Open rekordbox in Performance mode.";
+        if (allowed == false) return "Allow Droproom to read rekordbox: System Settings, Privacy & Security, Accessibility.";
         if (!readable)
         {
             return minimized
@@ -814,6 +842,7 @@ public sealed partial class RekordboxReader : IDisposable
 
                 try
                 {
+                    using var round = new ReadRound();
                     long started = ReadStats.Start();
                     var map = ScanWindow(scanner, hwnd);
                     ReadStats.Scan(started);
@@ -838,6 +867,7 @@ public sealed partial class RekordboxReader : IDisposable
             scanner?.Dispose();
         }
     }
+
     private static ControlMap? ScanWindow(Scanner scanner, IntPtr hwnd)
     {
         var items = scanner.Read(hwnd, out int winW, out int winH);
@@ -850,7 +880,9 @@ public sealed partial class RekordboxReader : IDisposable
         {
             if (!keptSet.Contains(item.Element)) Release(item.Element);
         }
-        return map;
+        if (map.Readable) return map;
+        map.Dispose(); // still starting: there is a window, but nothing in it that is known
+        return null;
     }
 
     private static ControlMap BuildControlMap(
@@ -1139,6 +1171,7 @@ public sealed partial class RekordboxReader : IDisposable
             assign(d, best);
         }
     }
+
     public void Dispose()
     {
         if (_disposed) return;
@@ -1219,6 +1252,8 @@ public sealed partial class RekordboxReader : IDisposable
         private readonly List<Element> _owned = [];
         public IntPtr Hwnd { get; } = hwnd;
         public bool Readable { get; set; }
+        /// <summary>Everything a normal window has. BPM displays do not count: a deck has none before its first track.</summary>
+        public bool Complete => Crossfader is not null && Decks.All(d => d is { Title: not null, ElapsedWhole: not null, ElapsedTenths: not null, Fader: not null });
         public RangeControl? Crossfader;
         public RangeControl? FxDepth;
         public Element? FxButton;

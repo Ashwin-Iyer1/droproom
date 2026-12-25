@@ -1,0 +1,210 @@
+{"role":"AXWindow","subrole":"AXStandardWindow","x":0,"y":0,"w":1512,"h":949,"title":"rekordbox","actions":["AXRaise"],"depth":0}
+{"role":"AXButton","subrole":"AXUnknown","x":1089,"y":30,"w":25,"h":28,"help":"Open the INFO window.","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":1244,"y":35,"w":22,"h":16,"help":"PC MASTER OUT: \nWhen it's turned on, the sound is outputted from the computer's built-in speakers in addition to the speakers connected to the hardware.","value":"On","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXPopUpButton","subrole":"AXUnknown","x":135,"y":32,"w":40,"h":20,"help":"Change layout:\nSelect the screen layout from 2-Deck, 4-Deck, etc.","value":"2Deck Horizontal","valueType":"string","actions":["AXShowMenu","AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":195,"y":32,"w":20,"h":20,"help":"Show/Hide FX panel","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":232,"y":32,"w":20,"h":20,"help":"Show/Hide MIX POINT LINK panel","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":269,"y":32,"w":20,"h":20,"help":"Show/Hide Sampler panel","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":306,"y":32,"w":20,"h":20,"help":"Show/Hide Mixer panel","value":"On","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":343,"y":32,"w":20,"h":20,"help":"Show/Hide Rec panel","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXPopUpButton","subrole":"AXUnknown","x":10,"y":34,"w":110,"h":16,"help":"Change EXPORT/PERFORMANCE/EDIT mode \n\nEXPORT mode:\nYou can export music files and playlists to USB devices and SD memory cards and play them on DJ players (USB EXPORT).\nAlso, you can connect your computer directly to the DJ player for DJ performances (LINK EXPORT).\n\nPERFORMANCE mode:\nYou can perform using up to 4 decks, 16 samplers and various effects.\n\nEDIT mode:\nYou can edit tracks.","value":"PERFORMANCE","valueType":"string","actions":["AXShowMenu","AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":398,"y":34,"w":40,"h":16,"title":"LINK","help":"Enable/disable Ableton Link.\nWhen Ableton Link is enabled, right-click to show/hide the Ableton Link subscreen.","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":1210,"y":34,"w":14,"h":14,"help":"Preferences:\nShow Preferences.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":1042,"y":36,"w":30,"h":16,"title":"MIDI","help":"MIDI LEARN :\nThe buttons, knobs, and faders on MIDI controllers can be mapped to perform different functions.","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1460,"y":36,"w":38,"h":12,"help":"PM 9:30","value":" 9:30","valueType":"string","settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":1407,"y":41,"w":35,"h":10,"title":"AudioCpuGraphButton","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":4,"y":94,"w":14,"h":14,"help":"Zoom In","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":22,"y":117,"w":10,"h":18,"value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":2,"y":119,"w":18,"h":14,"title":"RST","help":"Reset Zoom","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":4,"y":144,"w":14,"h":14,"help":"Zoom Out","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXSlider","subrole":"AXUnknown","x":718,"y":206,"w":24,"h":24,"help":"Trim knob:\nAdjusts audio level of each channel.","value":"1.6","valueType":"string","actions":["AXIncrement","AXDecrement","AXDelete"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":712,"y":226,"w":36,"h":10,"title":"TRIM","help":"Trim knob/Auto Gain Switch button:\nClick here to switch Trim and Auto Gain.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXSlider","subrole":"AXUnknown","x":718,"y":239,"w":24,"h":24,"help":"EQ/ISO (High) knob:\nAdjusts the high frequency of the audio.","value":"0","valueType":"string","actions":["AXIncrement","AXDecrement","AXDelete"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":712,"y":259,"w":36,"h":10,"title":"HIGH","help":"Kill Switch:\nClick to minimize EQ/ISO. Click again to get back to normal EQ/ISO.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXSlider","subrole":"AXUnknown","x":718,"y":272,"w":24,"h":24,"help":"EQ/ISO (Mid) knob:\nAdjusts the mid frequency of the audio.","value":"0","valueType":"string","actions":["AXIncrement","AXDecrement","AXDelete"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":712,"y":292,"w":36,"h":10,"title":"MID","help":"Kill Switch:\nClick to minimize EQ/ISO. Click again to get back to normal EQ/ISO.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXSlider","subrole":"AXUnknown","x":718,"y":305,"w":24,"h":24,"help":"EQ/ISO (Low) knob:\nAdjusts the low frequency of the audio.","value":"0","valueType":"string","actions":["AXIncrement","AXDecrement","AXDelete"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":712,"y":325,"w":36,"h":10,"title":"LOW","help":"Kill Switch:\nClick to minimize EQ/ISO. Click again to get back to normal EQ/ISO.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":712,"y":345,"w":36,"h":18,"title":"CUE","help":"Cue (CH1-4) button:\nMonitors audio of channel.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXSlider","subrole":"AXUnknown","x":770,"y":206,"w":24,"h":24,"help":"Trim knob:\nAdjusts audio level of each channel.","value":"0.6","valueType":"string","actions":["AXIncrement","AXDecrement","AXDelete"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":764,"y":226,"w":36,"h":10,"title":"TRIM","help":"Trim knob/Auto Gain Switch button:\nClick here to switch Trim and Auto Gain.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXSlider","subrole":"AXUnknown","x":770,"y":239,"w":24,"h":24,"help":"EQ/ISO (High) knob:\nAdjusts the high frequency of the audio.","value":"0","valueType":"string","actions":["AXIncrement","AXDecrement","AXDelete"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":764,"y":259,"w":36,"h":10,"title":"HIGH","help":"Kill Switch:\nClick to minimize EQ/ISO. Click again to get back to normal EQ/ISO.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXSlider","subrole":"AXUnknown","x":770,"y":272,"w":24,"h":24,"help":"EQ/ISO (Mid) knob:\nAdjusts the mid frequency of the audio.","value":"0","valueType":"string","actions":["AXIncrement","AXDecrement","AXDelete"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":764,"y":292,"w":36,"h":10,"title":"MID","help":"Kill Switch:\nClick to minimize EQ/ISO. Click again to get back to normal EQ/ISO.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXSlider","subrole":"AXUnknown","x":770,"y":305,"w":24,"h":24,"help":"EQ/ISO (Low) knob:\nAdjusts the low frequency of the audio.","value":"0","valueType":"string","actions":["AXIncrement","AXDecrement","AXDelete"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":764,"y":325,"w":36,"h":10,"title":"LOW","help":"Kill Switch:\nClick to minimize EQ/ISO. Click again to get back to normal EQ/ISO.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":764,"y":345,"w":36,"h":18,"title":"CUE","help":"Cue (CH1-4) button:\nMonitors audio of channel.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXSlider","subrole":"AXUnknown","x":718,"y":366,"w":24,"h":56,"help":"Channel Fader:\nOutputs audio of channel.","value":"100","valueType":"string","actions":["AXIncrement","AXDecrement","AXDelete"],"settable":true,"depth":2}
+{"role":"AXSlider","subrole":"AXUnknown","x":770,"y":366,"w":24,"h":56,"help":"Channel Fader:\nOutputs audio of channel.","value":"100","valueType":"string","actions":["AXIncrement","AXDecrement","AXDelete"],"settable":true,"depth":2}
+{"role":"AXSlider","subrole":"AXUnknown","x":149,"y":432,"w":24,"h":24,"help":"MIC EQ (Low) knob:\nAdjusts the low frequency of the microphone audio.","value":"0","valueType":"string","actions":["AXIncrement","AXDecrement","AXDelete"],"settable":true,"depth":2}
+{"role":"AXSlider","subrole":"AXUnknown","x":181,"y":432,"w":24,"h":24,"help":"MIC EQ (Mid) knob:\nAdjusts the mid frequency of the microphone audio.","value":"0","valueType":"string","actions":["AXIncrement","AXDecrement","AXDelete"],"settable":true,"depth":2}
+{"role":"AXSlider","subrole":"AXUnknown","x":213,"y":432,"w":24,"h":24,"help":"MIC EQ (High) knob:\nAdjusts the high frequency of the microphone audio.","value":"0","valueType":"string","actions":["AXIncrement","AXDecrement","AXDelete"],"settable":true,"depth":2}
+{"role":"AXSlider","subrole":"AXUnknown","x":337,"y":432,"w":24,"h":24,"help":"MIC FX Level knob:\nAdjusts MIC FX level.","value":"0.5000000","valueType":"string","actions":["AXIncrement","AXDecrement","AXDelete"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":372,"y":435,"w":31,"h":24,"title":"TALK\nOVER","help":"MIC TALK OVER On/Off:\nIf this function is turned ON, the level of audio other than the microphone is automatically reduced when the microphone turns on.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":249,"y":438,"w":63,"h":19,"title":"ECHO","help":"MIC FX On/Off","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":313,"y":438,"w":16,"h":19,"help":"MIC FX drop-down menu:\nSelect MIC FX to apply.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":415,"y":438,"w":63,"h":19,"title":"LIGHT","help":"Microphone FEEDBACK REDUCER ON/OFF:\nTurn ON to reduce feedback from the microphone.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":479,"y":438,"w":16,"h":19,"help":"Microphone FEEDBACK REDUCER mode selection drop-down menu:\nSelect the mode of FEEDBACK REDUCER.\n[LIGHT] mode prioritizes sound quality. Optimized for live performances.\n[HEAVY] mode prioritizes reducing feedback. Optimized for speech.\nWhen [LIGHT] mode does not sufficiently reduce feedback, switch to [HEAVY].","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":39,"y":440,"w":40,"h":14,"title":"MIC ON","help":"Turns the microphone On/Off","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":146,"y":454,"w":30,"h":9,"value":"LOW","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":178,"y":454,"w":30,"h":9,"value":"MID","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":210,"y":454,"w":30,"h":9,"value":"HI","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":334,"y":454,"w":30,"h":9,"value":"FX","valueType":"string","settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":629,"y":433,"w":30,"h":14,"title":"1","help":"CROSSFADER Assign button:\nAssigns output of channel to left/right of the CROSSFADER.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":661,"y":433,"w":30,"h":14,"title":"2","help":"CROSSFADER Assign button:\nAssigns output of channel to left/right of the CROSSFADER.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":821,"y":433,"w":30,"h":14,"title":"1","help":"CROSSFADER Assign button:\nAssigns output of channel to left/right of the CROSSFADER.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":853,"y":433,"w":30,"h":14,"title":"2","help":"CROSSFADER Assign button:\nAssigns output of channel to left/right of the CROSSFADER.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXSlider","subrole":"AXUnknown","x":708,"y":438,"w":96,"h":24,"help":"CROSSFADER:\nOutputs audio of each channel according to the curve characteristics set in [Preferences].","value":"5.0802661","valueType":"string","actions":["AXIncrement","AXDecrement","AXDelete"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":629,"y":449,"w":30,"h":14,"title":"3","help":"CROSSFADER Assign button:\nAssigns output of channel to left/right of the CROSSFADER.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":661,"y":449,"w":30,"h":14,"title":"4","help":"CROSSFADER Assign button:\nAssigns output of channel to left/right of the CROSSFADER.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":821,"y":449,"w":30,"h":14,"title":"3","help":"CROSSFADER Assign button:\nAssigns output of channel to left/right of the CROSSFADER.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":853,"y":449,"w":30,"h":14,"title":"4","help":"CROSSFADER Assign button:\nAssigns output of channel to left/right of the CROSSFADER.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":64,"y":208,"w":450,"h":18,"value":"Not Loaded.","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":64,"y":229,"w":100,"h":14,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":179,"y":229,"w":44,"h":14,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":228,"y":229,"w":40,"h":14,"help":"Key:\nDisplays the key of the track. If not shown, right-click the track in the track list and select [Analyze key] in the drop-down menu.","value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":622,"y":206,"w":44,"h":22,"title":"BEAT\nSYNC","help":"Beat Sync:\nWhen Beat Sync is turned on, the BPM and beat position of the track playing on the deck is automatically synchronised with those on the deck set as the sync master.\nBeat Sync only works with analysed tracks.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":668,"y":208,"w":24,"h":18,"help":"Sets the Beat/BPM sync to a value equal [x1] to, two times [x2] the value of, or one-half [x1/2] the value of the BPM of the deck set as the sync master.\nClick to change the settings for [x1], [x2], and [x1/2]. However, if the tempo exceeds +100% when [x2] is selected, [x2] is skipped.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":538,"y":210,"w":70,"h":13,"title":"KEY SYNC","help":"Key Sync:\nYou can shift the keys to sync the keys of tracks loaded on the decks.\nThis allows you to naturally mix tracks with different keys.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":397,"y":227,"w":46,"h":16,"value":"-00:00","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":443,"y":227,"w":12,"h":16,"value":".0","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":455,"y":227,"w":43,"h":16,"value":"00:00","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":498,"y":227,"w":12,"h":16,"value":".0","valueType":"string","settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":552,"y":232,"w":25,"h":12,"help":"Current Key.\n(Double-click to reset the key if you changed it using Semitone Up/Down function.)","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":579,"y":232,"w":15,"h":12,"help":"Key Variation: Variation from the original key.\n(Double-click to reset the key if you changed it using Semitone Up/Down function.)","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":622,"y":232,"w":70,"h":13,"title":"MASTER","help":"Sync Master:\nClick here to set this deck as the master for Beat/BPM Sync.","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":876,"y":208,"w":450,"h":18,"value":"PAPER LIGHTS","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":876,"y":229,"w":100,"h":14,"value":"MIRA VOLTA","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":991,"y":229,"w":44,"h":14,"value":"108.00","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1040,"y":229,"w":40,"h":14,"help":"Key:\nDisplays the key of the track. If not shown, right-click the track in the track list and select [Analyze key] in the drop-down menu.","value":"Ebm","valueType":"string","settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":1434,"y":206,"w":44,"h":22,"title":"BEAT\nSYNC","help":"Beat Sync:\nWhen Beat Sync is turned on, the BPM and beat position of the track playing on the deck is automatically synchronised with those on the deck set as the sync master.\nBeat Sync only works with analysed tracks.","value":"On","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":1480,"y":208,"w":24,"h":18,"help":"Sets the Beat/BPM sync to a value equal [x1] to, two times [x2] the value of, or one-half [x1/2] the value of the BPM of the deck set as the sync master.\nClick to change the settings for [x1], [x2], and [x1/2]. However, if the tempo exceeds +100% when [x2] is selected, [x2] is skipped.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":1350,"y":210,"w":70,"h":13,"title":"KEY SYNC","help":"Key Sync:\nYou can shift the keys to sync the keys of tracks loaded on the decks.\nThis allows you to naturally mix tracks with different keys.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1209,"y":227,"w":46,"h":16,"value":"-00:25","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1255,"y":227,"w":12,"h":16,"value":".5","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1267,"y":227,"w":43,"h":16,"value":"01:56","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1310,"y":227,"w":12,"h":16,"value":".7","valueType":"string","settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":1364,"y":232,"w":25,"h":12,"title":"Ebm","help":"Current Key.\n(Double-click to reset the key if you changed it using Semitone Up/Down function.)","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":1391,"y":232,"w":15,"h":12,"title":"±0","help":"Key Variation: Variation from the original key.\n(Double-click to reset the key if you changed it using Semitone Up/Down function.)","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":1434,"y":232,"w":70,"h":13,"title":"MASTER","help":"Sync Master:\nClick here to set this deck as the master for Beat/BPM Sync.","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":1350,"y":233,"w":10,"h":10,"help":"Semitone Down:\nLower the key by a semitone.","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":1410,"y":233,"w":10,"h":10,"help":"Semitone Up:\nRaise the key by a semitone.","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":8,"y":206,"w":12,"h":12,"value":"1","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":820,"y":206,"w":12,"h":12,"value":"2","valueType":"string","settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":0,"y":295,"w":28,"h":65,"help":"Displays the PAD mode.","value":"On","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":0,"y":360,"w":28,"h":65,"help":"Displays BPM/Grid adjustment buttons and Auto Gain adjustment knob.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":41,"y":308,"w":11,"h":11,"value":"A","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":41,"y":331,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":131,"y":308,"w":11,"h":11,"value":"B","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":131,"y":331,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":221,"y":308,"w":11,"h":11,"value":"C","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":221,"y":331,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":311,"y":308,"w":11,"h":11,"value":"D","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":311,"y":331,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":41,"y":352,"w":11,"h":11,"value":"E","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":41,"y":375,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":131,"y":352,"w":11,"h":11,"value":"F","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":131,"y":375,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":221,"y":352,"w":11,"h":11,"value":"G","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":221,"y":375,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":311,"y":352,"w":11,"h":11,"value":"H","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":311,"y":375,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":41,"y":396,"w":11,"h":11,"value":"I","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":41,"y":419,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":131,"y":396,"w":11,"h":11,"value":"J","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":131,"y":419,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":221,"y":396,"w":11,"h":11,"value":"K","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":221,"y":419,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":311,"y":396,"w":11,"h":11,"value":"L","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":311,"y":419,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":41,"y":440,"w":11,"h":11,"value":"M","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":41,"y":463,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":131,"y":440,"w":11,"h":11,"value":"N","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":131,"y":463,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":221,"y":440,"w":11,"h":11,"value":"O","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":221,"y":463,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":311,"y":440,"w":11,"h":11,"value":"P","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":311,"y":463,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXScrollBar","subrole":"AXUnknown","x":397,"y":305,"w":5,"h":87,"value":"0","valueType":"string","actions":["AXIncrement","AXDecrement","AXDelete"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":38,"y":395,"w":68,"h":20,"title":"HOT CUE","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":568,"y":341,"w":54,"h":23,"value":"00.00","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":558,"y":364,"w":26,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":558,"y":364,"w":26,"h":11,"value":"0.0","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":585,"y":364,"w":8,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":585,"y":364,"w":8,"h":11,"value":"%","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":597,"y":364,"w":32,"h":11,"value":"± 0","valueType":"string","settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":490,"y":305,"w":40,"h":20,"title":"INT","help":"Switch ABSOLUTE / RELATIVE / INTERNAL mode.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":660,"y":305,"w":30,"h":18,"title":"SLIP","help":"SLIP:\nWhen SLIP is turned on, normal playback with the original rhythm continues in the background while in the pause, scratch play, loop play, Hot Cue play and reverse play modes.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":492,"y":333,"w":36,"h":36,"title":"Cue","help":"CUE:\nPress the [CUE] button while the deck is paused to set a cue point.\nPress it again during playback to move the playback position to the cue point. \nHold the button down to start playback. (Cue Sampler) \nClick the [PLAY/PAUSE] button when using Cue Sampler to continue playback after releasing the [CUE] button.","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":660,"y":333,"w":30,"h":18,"title":"Q","help":"Quantize:\nWhen the Quantize function is turned on, cue and loop points are automatically set to the nearest beat position.\nYou can select the basic value for quantize in [Preferences].","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":492,"y":379,"w":36,"h":36,"title":"Play/Pause","help":"PLAY/PAUSE:\nPlay/pause the track.","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":660,"y":397,"w":30,"h":18,"title":"MT","help":"Master Tempo:\nAdjust the playback speed without changing the pitch of the track.","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":912,"y":332,"w":30,"h":10,"value":"BPM","valueType":"string","settable":true,"depth":2}
+{"role":"AXTextArea","subrole":"AXUnknown","x":900,"y":341,"w":54,"h":23,"help":"Deck BPM display:\nDisplays the BPM of the track that is currently playing.\nClick and hold the BPM display and then slide up and down to change the BPM value.\nDouble-click to directly enter the BPM value (a value within the tempo range).","value":" 108.00","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":890,"y":364,"w":26,"h":11,"value":" 0.0","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":890,"y":364,"w":34,"h":11,"help":"Playing speed display :\nDisplay the difference between the current BPM and the original BPM in percentage. \nDouble click here while in percentage display to reset the playing speed. \n(It won't be reset in ABS/REL mode of DVS.)","value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":917,"y":364,"w":8,"h":11,"value":"%","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":929,"y":364,"w":32,"h":11,"help":"Tempo Range :\nDisplay the range (6%, 10%, 16%, WIDE) you can adjust playing speed.\nClick here to change the range.","value":"±6","valueType":"string","settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":910,"y":380,"w":13,"h":13,"help":"Adjust the playing speed.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":931,"y":380,"w":13,"h":13,"help":"Adjust the playing speed.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":822,"y":305,"w":40,"h":20,"title":"INT","help":"Switch ABSOLUTE / RELATIVE / INTERNAL mode.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":992,"y":305,"w":30,"h":18,"title":"SLIP","help":"SLIP:\nWhen SLIP is turned on, normal playback with the original rhythm continues in the background while in the pause, scratch play, loop play, Hot Cue play and reverse play modes.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":824,"y":333,"w":36,"h":36,"title":"Cue","help":"CUE:\nPress the [CUE] button while the deck is paused to set a cue point.\nPress it again during playback to move the playback position to the cue point. \nHold the button down to start playback. (Cue Sampler) \nClick the [PLAY/PAUSE] button when using Cue Sampler to continue playback after releasing the [CUE] button.","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":992,"y":333,"w":30,"h":18,"title":"Q","help":"Quantize:\nWhen the Quantize function is turned on, cue and loop points are automatically set to the nearest beat position.\nYou can select the basic value for quantize in [Preferences].","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":824,"y":379,"w":36,"h":36,"title":"Play/Pause","help":"PLAY/PAUSE:\nPlay/pause the track.","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":875,"y":388,"w":9,"h":14,"help":"Pitch bend :\nIncrease or decrease the playing speed.","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":992,"y":397,"w":30,"h":18,"title":"MT","help":"Master Tempo:\nAdjust the playback speed without changing the pitch of the track.","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":886,"y":404,"w":14,"h":8,"help":"Pitch bend :\nIncrease or decrease the playing speed.","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1113,"y":308,"w":11,"h":11,"value":"A","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1113,"y":331,"w":82,"h":11,"value":"00:11","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1203,"y":308,"w":11,"h":11,"value":"B","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1203,"y":331,"w":82,"h":11,"value":"00:17","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1293,"y":308,"w":11,"h":11,"value":"C","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1293,"y":331,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1383,"y":308,"w":11,"h":11,"value":"D","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1383,"y":331,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1113,"y":352,"w":11,"h":11,"value":"E","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1113,"y":375,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1203,"y":352,"w":11,"h":11,"value":"F","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1203,"y":375,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1293,"y":352,"w":11,"h":11,"value":"G","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1293,"y":375,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1383,"y":352,"w":11,"h":11,"value":"H","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1383,"y":375,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1113,"y":396,"w":11,"h":11,"value":"I","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1113,"y":419,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1203,"y":396,"w":11,"h":11,"value":"J","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1203,"y":419,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1293,"y":396,"w":11,"h":11,"value":"K","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1293,"y":419,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1383,"y":396,"w":11,"h":11,"value":"L","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1383,"y":419,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1113,"y":440,"w":11,"h":11,"value":"M","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1113,"y":463,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1203,"y":440,"w":11,"h":11,"value":"N","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1203,"y":463,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1293,"y":440,"w":11,"h":11,"value":"O","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1293,"y":463,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1383,"y":440,"w":11,"h":11,"value":"P","valueType":"string","settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1383,"y":463,"w":82,"h":11,"value":"","valueType":"string","settable":true,"depth":2}
+{"role":"AXScrollBar","subrole":"AXUnknown","x":1469,"y":305,"w":5,"h":87,"value":"0","valueType":"string","actions":["AXIncrement","AXDecrement","AXDelete"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":1406,"y":395,"w":68,"h":20,"title":"HOT CUE","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":1484,"y":295,"w":28,"h":65,"help":"Displays the PAD mode.","value":"On","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":1484,"y":360,"w":28,"h":65,"help":"Displays BPM/Grid adjustment buttons and Auto Gain adjustment knob.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":412,"y":305,"w":68,"h":32,"title":"1","help":"Auto Beat Loop:\nCreate a loop with a specified length.","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":412,"y":339,"w":33,"h":33,"help":"Halve the loop","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":447,"y":339,"w":33,"h":33,"help":"Double the loop","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":412,"y":374,"w":33,"h":18,"title":"AU","help":"Switch Auto Beat Loop and Manual Loop.","value":"On","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":447,"y":374,"w":33,"h":18,"title":"MA","help":"Switch Auto Beat Loop and Manual Loop.","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":1032,"y":305,"w":68,"h":32,"title":"512","help":"Auto Beat Loop:\nCreate a loop with a specified length.","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":1032,"y":339,"w":33,"h":33,"help":"Halve the loop","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":1067,"y":339,"w":33,"h":33,"help":"Double the loop","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":1032,"y":374,"w":33,"h":18,"title":"AU","help":"Switch Auto Beat Loop and Manual Loop.","value":"On","valueType":"string","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXButton","subrole":"AXUnknown","x":1067,"y":374,"w":33,"h":18,"title":"MA","help":"Switch Auto Beat Loop and Manual Loop.","actions":["AXPress"],"settable":true,"depth":2}
+{"role":"AXStaticText","subrole":"AXUnknown","x":130,"y":929,"w":1312,"h":16,"value":"Ready to play some music.","valueType":"string","settable":true,"depth":1}
+{"role":"AXStaticText","subrole":"AXUnknown","x":130,"y":929,"w":180,"h":16,"value":"","valueType":"string","settable":true,"depth":1}
+{"role":"AXStaticText","subrole":"AXUnknown","x":1113,"y":929,"w":330,"h":16,"value":"","valueType":"string","settable":true,"depth":1}
+{"role":"AXButton","subrole":"AXUnknown","x":1484,"y":929,"w":16,"h":16,"title":"btnMultiWindow","help":"Split Screen:\nOpen a browser screen as an independent window.","value":"Off","valueType":"string","actions":["AXPress"],"settable":true,"depth":1}
+{"role":"AXButton","subrole":"AXFullScreenButton","x":50,"y":7,"w":12,"h":14,"help":"this button also has an action to zoom the window","actions":["AXPress","AXZoomWindow","AXShowMenu"],"settable":false,"depth":1}
+{"role":"AXStaticText","x":721,"y":5,"w":70,"h":16,"value":"rekordbox","valueType":"string","settable":false,"depth":1}

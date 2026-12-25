@@ -8,18 +8,23 @@ namespace DroproomBridge;
 
 public static class Program
 {
+#if WINDOWS
     [DllImport("user32.dll")]
     private static extern bool SetProcessDpiAwarenessContext(IntPtr value);
     private static readonly IntPtr PerMonitorAwareV2 = new(-4);
+#endif
 
     public static async Task<int> Main(string[] args)
     {
+#if WINDOWS
         // window rectangles must be real pixels, not scaled ones
         SetProcessDpiAwarenessContext(PerMonitorAwareV2);
+#endif
 
         int? parentPid = null;
         double? probeSec = null;
         bool selftest = false;
+        string? recordedWindow = null;
         string? recordPath = null;
         string? replayPath = null;
 
@@ -29,6 +34,7 @@ public static class Program
             {
                 case "--selftest":
                     selftest = true;
+                    if (i + 1 < args.Length && !args[i + 1].StartsWith('-')) recordedWindow = args[++i];
                     break;
                 case "--parent":
                     if (i + 1 >= args.Length || !int.TryParse(args[++i], out int pid))
@@ -63,7 +69,7 @@ public static class Program
             }
         }
 
-        if (selftest) return RunSelfTests();
+        if (selftest) return RunSelfTests(recordedWindow);
         if (probeSec is not null) return await RunProbeAsync(probeSec.Value);
         if (replayPath is not null) return await RunReplayServerAsync(replayPath, parentPid);
 
@@ -346,7 +352,7 @@ public static class Program
                     latestTracks[d] = json;
                 else if (type == "rb")
                 {
-                    var parsed = JsonSerializer.Deserialize<RbMsg>(json, Protocol.JsonOptions);
+                    var parsed = Protocol.Deserialize<RbMsg>(json);
                     if (parsed is not null)
                     {
                         if (parsed.Decks is { Length: >= 2 })
@@ -448,7 +454,7 @@ public static class Program
 
         double effRate = sw.Elapsed.TotalSeconds > 0 ? audioFramesTotal / sw.Elapsed.TotalSeconds : 0;
         Console.WriteLine($"=== DroproomBridge Probe ({sw.Elapsed.TotalSeconds:F2}s) ===");
-        Console.WriteLine($"rekordbox : running={rbSt.Running} ver={rbSt.Version ?? "null"} pid={rbSt.Pid?.ToString() ?? "null"} readable={rbSt.Readable} mixerVisible={rbSt.MixerVisible} pcMasterOut={rbSt.PcMasterOut} layout={rbSt.Layout ?? "null"} mode={rbSt.Mode ?? "null"} problem={rbSt.Problem ?? "none"}");
+        Console.WriteLine($"rekordbox : running={rbSt.Running} ver={rbSt.Version ?? "null"} pid={rbSt.Pid?.ToString() ?? "null"} readable={rbSt.Readable} mixerVisible={rbSt.MixerVisible} pcMasterOut={rbSt.PcMasterOut} layout={rbSt.Layout ?? "null"} mode={rbSt.Mode ?? "null"} problem={rbSt.Problem ?? "none"}{(rbSt.Allowed is bool may ? $" allowed={may}" : "")}");
         if (win is not null)
             Console.WriteLine($"window    : hwnd=0x{win.Hwnd:X} rect=({win.X},{win.Y} {win.W}x{win.H}) minimized={win.Minimized}");
         Console.WriteLine($"rb updates: {rbEvents} deltas | crossfader={snap.Mixer?.Crossfader} fxDepth={snap.Mixer?.FxDepth} fxName={snap.Mixer?.FxName} cfxName={snap.Mixer?.CfxName}");
@@ -461,7 +467,7 @@ public static class Program
             if (tr is not null)
                 Console.WriteLine($"  track   : confidence={tr.Confidence:F3} dur={tr.DurationSec:F1}s beats={tr.Beats.T.Length} mood={tr.Mood ?? "null"} phrases={tr.Phrases.Length} cues={tr.Cues.Length} wave={tr.Wave.Level.Length} perBeat={tr.PerBeat.Low.Length}");
         }
-        Console.WriteLine($"uia       : {ReadStats.Report(sw.Elapsed.TotalSeconds)}");
+        Console.WriteLine($"window    : {ReadStats.Report(sw.Elapsed.TotalSeconds)}");
         Console.WriteLine($"cpu       : rekordbox {rbCpu:F0} %, bridge {ownCpu:F0} % of one core");
         Console.WriteLine($"audio     : source={auSt.Source} state={auSt.State} device={auSt.Device ?? "null"} sr={auSt.SampleRate} peak={auSt.Peak:F4} maxPeak={maxPeak:F4} packets={audioPackets} frames={audioFramesTotal} effRate={effRate:F1}Hz silent={audioSilent} discont={audioDisconts} lineInputs={auSt.LineInputs.Length}");
         Console.WriteLine($"midi      : present={miSt.Present} open={miSt.Open} busy={miSt.Busy} device={miSt.Device ?? "null"}");
@@ -471,7 +477,7 @@ public static class Program
 
     // ───────────── Built-in Self-Tests (--selftest) ─────────────
 
-    private static int RunSelfTests()
+    private static int RunSelfTests(string? recordedWindow)
     {
         int passed = 0;
         int failed = 0;
@@ -664,6 +670,20 @@ public static class Program
             Assert(m4.Entry is null && m4.Confidence == 0.0, $"non-match must return 0 confidence, got {m4}");
         });
 
+#if !WINDOWS
+        // 6. The controls of rekordbox in a window that was written down on a Mac
+        if (recordedWindow is not null) Run("Reading a recorded Mac window", () =>
+        {
+            string[] seen = RekordboxReader.DescribeRecorded(recordedWindow).Split('\n');
+            string[] want =
+            [
+                "readable=True complete=True layout=2Deck Horizontal mode=PERFORMANCE mixer=on master=on crossfader=0.508",
+                "title=Not Loaded. artist= key= trackBpm=missing bpm=missing sync=off elapsed=00:00.0 remaining=-00:00.0 fader=1 eq=0,0,0 color=missing",
+                "title=PAPER LIGHTS artist=MIRA VOLTA key=Ebm trackBpm=108.00 bpm=108.00 sync=on elapsed=01:56.7 remaining=-00:25.5 fader=1 eq=0,0,0 color=missing",
+            ];
+            for (int i = 0; i < want.Length; i++) Assert(i < seen.Length && seen[i] == want[i], $"\n  expected {want[i]}\n  found    {(i < seen.Length ? seen[i] : "nothing")}");
+        });
+#else
         // 6. MIDI protocol helpers & rekordbox exclusivity guard (never touches live port)
         Run("MIDI short message codec, SysEx keep-alive & rekordbox yield guard", () =>
         {
@@ -685,6 +705,7 @@ public static class Program
 
             Assert(MidiPort.Flx4KeepAliveSysEx[0] == 0xF0 && MidiPort.Flx4KeepAliveSysEx[^1] == 0xF7 && MidiPort.Flx4KeepAliveSysEx.Length == 12, "FLX4 keep-alive SysEx");
         });
+#endif
 
         Console.WriteLine($"Selftest summary: {passed} passed, {failed} failed.");
         return failed == 0 ? 0 : 1;
@@ -939,5 +960,5 @@ public static class Program
     }
 
     private static string GetOsString() =>
-        $"Windows {Environment.OSVersion.Version} ({RuntimeInformation.OSArchitecture})";
+        $"{(OperatingSystem.IsMacOS() ? "macOS" : "Windows")} {Environment.OSVersion.Version} ({RuntimeInformation.OSArchitecture})";
 }

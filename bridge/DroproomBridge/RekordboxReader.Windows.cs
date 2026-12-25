@@ -11,6 +11,11 @@ public sealed partial class RekordboxReader
 {
     private const double FastIntervalMs = 40.0;      // ~25 Hz: crossfader, channel faders, elapsed tenths
     private const double MinEmitIntervalMs = 16.5;   // <= ~60 messages/sec cap
+    /// <summary>With an FLX4 rekordbox plays to the controller, and its sound can only be captured when it also plays to the PC.</summary>
+    private const bool NeedsPcMasterOut = true;
+
+    /// <summary>Windows lets every program read the windows of others and has no switch for it.</summary>
+    private static bool? MayRead() => null;
 
     private static void PrepareThread(Thread thread) => thread.SetApartmentState(ApartmentState.MTA);
 
@@ -318,6 +323,12 @@ public sealed partial class RekordboxReader
 
     [DllImport("user32.dll", ExactSpelling = true)]
     private static extern bool IsWindow(IntPtr hWnd);
+}
+
+/// <summary>Only macOS needs to know where a round of reading ends.</summary>
+internal readonly ref struct ReadRound
+{
+    public void Dispose() { }
 }
 
 // ───────────── UI Automation, as much of it as is needed ─────────────

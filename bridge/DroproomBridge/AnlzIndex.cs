@@ -45,13 +45,17 @@ public sealed class AnlzIndex : IDisposable
     public double IndexElapsedMs => Volatile.Read(ref _indexElapsedMs);
     public bool LoadedFromCache => _loadedFromCache;
 
+    /// <summary>%APPDATA%\Pioneer on Windows, ~/Library/Pioneer on a Mac. Inside, both look the same.</summary>
     public static string DefaultAnlzRoot => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        @"Pioneer\rekordbox\share\PIONEER\USBANLZ");
+        OperatingSystem.IsMacOS()
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library")
+            : Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        "Pioneer", "rekordbox", "share", "PIONEER", "USBANLZ");
 
+    /// <summary>%LOCALAPPDATA% on Windows, ~/Library/Application Support on a Mac.</summary>
     public static string DefaultCachePath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        @"Droproom\anlz-index-v1.bin");
+        "Droproom", "anlz-index-v1.bin");
 
     public AnlzIndex(Action<LibraryStatus> onStatus, string? anlzRoot = null, string? cachePath = null)
     {

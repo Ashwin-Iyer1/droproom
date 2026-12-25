@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <!-- The system it is for. Normally the one it is built on; -p:For=mac builds the Mac's code on Windows as well, enough for its self test -->
+    <For Condition="'$(For)' == '' and $([MSBuild]::IsOSPlatform('OSX'))">mac</For>
+    <For Condition="'$(For)' == ''">windows</For>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <PlatformTarget>x64</PlatformTarget>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -10,6 +11,26 @@
     <RootNamespace>DroproomBridge</RootNamespace>
     <Deterministic>true</Deterministic>
   </PropertyGroup>
+
+  <PropertyGroup Condition="'$(For)' == 'windows'">
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+
+  <!-- On a Mac it becomes one file of machine code: small, starts at once, and needs no special rights when the app is signed -->
+  <PropertyGroup Condition="'$(For)' == 'mac'">
+    <TargetFramework>net10.0</TargetFramework>
+    <IsAotCompatible>true</IsAotCompatible>
+    <PublishAot Condition="$([MSBuild]::IsOSPlatform('OSX'))">true</PublishAot>
+  </PropertyGroup>
+
+  <!-- Name.Windows.cs and Name.Mac.cs are for one system only -->
+  <ItemGroup Condition="'$(For)' == 'windows'">
+    <Compile Remove="**/*.Mac.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(For)' == 'mac'">
+    <Compile Remove="**/*.Windows.cs" />
+  </ItemGroup>
 
   <!-- a self-contained helper brings the .NET runtime with it, so its licence has to come along -->
   <Target Name="RuntimeLicences" AfterTargets="Publish" Condition="'$(SelfContained)' == 'true'">
