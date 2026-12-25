@@ -58,6 +58,7 @@ Found out in December 2026 on a MacBook Pro (M3 Pro, macOS 27.2) with rekordbox 
 | Analysis files | `%APPDATA%\Pioneer\rekordbox\share\PIONEER\USBANLZ` | `~/Library/Pioneer/rekordbox/share/PIONEER/USBANLZ`, the same format |
 
 - While the window is on another desktop (Droproom in full screen), `AXWindows` is empty. `AXMainWindow` still names it. An open dialog of rekordbox is its `AXMainWindow` too, so look for the window with the decks.
+- While the screen is locked, macOS answers with rekordbox itself instead of its window: an `AXApplication` that is its own child. Whoever walks down from there without a limit never comes back. The helper only accepts an `AXWindow`: it says that it cannot read rekordbox, and keeps looking.
 - With the FX panel closed there are no `COLOR Knob` and `FX Level/Depth` controls. On a Mac that does not matter: the FLX4 tells its filter knobs itself.
 - A loop shows only in the time display, which jumps back by the length of the loop. After 4 BEAT/EXIT, LOOP OUT or a BEAT LOOP pad the first jump comes one loop length later. The button alone proves nothing: sometimes no loop follows.
 - When PC MASTER OUT is switched, rekordbox starts its sound anew and asks the FLX4 for all positions: a burst of messages in which nothing has moved.
