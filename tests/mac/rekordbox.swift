@@ -8,6 +8,8 @@
  *   {"deck":2,"title":"…","artist":"…","bpm":"128.00","length":200}   loads a track
  *   {"deck":2,"play":true,"at":12.5}                                   starts, stops or moves the record
  *   {"deck":2,"tell":true}                                             prints where the record is, and the time of day
+ *   {"deck":2,"help":"EQ/ISO (Low) knob","anew":true}                  throws a control away and makes the same one anew, as rekordbox does
+ *   {"panel":"FX"}                                                     opens the FX panel, with the filter knobs in it
  *   {"window":"dock"}   and "back", "hide", "show"
  */
 import AppKit
@@ -110,6 +112,24 @@ for deck in 1...2 {
 func obey(_ line: String) {
     guard let c = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any] else { print("not understood: \(line)"); return }
     let deck = c["deck"] as? Int ?? 0
+    if let help = c["help"] as? String, c["anew"] != nil {
+        for (i, old) in board.controls.enumerated() where old.has(help) && old.deck == deck {
+            let new = Control(old.row, on: board)
+            new.text = old.text
+            board.controls[i] = new
+            // whoever still holds the old one gets no answer any more
+            old.text = nil
+            old.setAccessibilityTitle(nil)
+        }
+    }
+    if c["panel"] as? String == "FX" {
+        board.controls.first { $0.has("Show/Hide FX panel") }?.text = "On"
+        for x in [-60.0, 36.0] {
+            var row = board.controls.first { $0.has("EQ/ISO (Low) knob") }!.row
+            (row.x, row.y, row.help, row.value) = (place.x + place.w / 2 + x, place.y + 80, "COLOR Knob (Channel):", "0.5000000")
+            board.controls.append(Control(row, on: board))
+        }
+    }
     if let help = c["help"] as? String, let value = c["value"] as? String {
         let found = board.controls.filter { $0.has(help) && $0.deck == deck }
         for control in found { control.text = value }

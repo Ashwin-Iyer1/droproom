@@ -122,6 +122,21 @@ try {
     t = await soon('b.decks[0].raw.loaded && b.decks[0].raw.title === "NIGHT BUS" && b.decks[0].raw.bpm === 126', 8000);
     check('a track on an empty deck', t.ok, `${t.took}, ${await brain('JSON.stringify([b.decks[0].raw.title, b.decks[0].raw.artist, b.decks[0].raw.bpm])')}`);
 
+    // rekordbox throws controls away and makes them anew: the helper must not wait for the old ones
+    say({ deck: 2, help: 'EQ/ISO (Low) knob', anew: true });
+    say({ deck: 2, help: 'EQ/ISO (Low) knob', value: '-50' });
+    t = await soon('b.decks[1].raw.low === -1', 6000);
+    check('a knob that was made anew', t.ok, t.took);
+    say({ deck: 2, help: 'EQ/ISO (Low) knob', value: '0' });
+    say({ deck: 2, help: 'Deck BPM display', anew: true });
+    say({ deck: 2, title: 'SLOW TIDE', artist: 'MIRA VOLTA', bpm: '104.00', length: 210 });
+    t = await soon('b.decks[1].raw.title === "SLOW TIDE" && b.decks[1].raw.bpm === 104', 8000);
+    check('a tempo display that was made anew', t.ok, t.took);
+    say({ panel: 'FX' });
+    say({ deck: 2, help: 'COLOR Knob (Channel)', value: '0.9000000' });
+    t = await soon('b.decks[1].raw.cfx > 0.7', 6000);
+    check('the filter knobs come with their panel', t.ok, `${t.took}, ${await brain('b.decks[1].raw.cfx')}`);
+
     for (const [there, back, name] of [['dock', 'back', 'in the Dock'], ['hide', 'show', 'hidden']]) {
       say({ window: there });
       await wait(2500);
