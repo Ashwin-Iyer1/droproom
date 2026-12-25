@@ -80,7 +80,7 @@ Official list: [DDJ-FLX4 List of MIDI messages](https://downloads.support.alphat
 Deck 1 = 90/B0, deck 2 = 91/B1. Pads 97 / 98 (shift) deck 1, 99 / 9A (shift) deck 2. FX 94/95. Mixer + browse 96/B6.
 Buttons: 7F press, 00 release. Knobs and faders are 14 bit (LSB on CC + 0x20).
 - PLAY 0B (shift 0E), CUE 0C (shift 48), SHIFT 3F, LOOP IN 10 / OUT 11 (shift 4C/4E), 4 BEAT/EXIT 4D (shift 50), CUE/LOOP CALL left 51 (shift 3E), right 53 (shift 3D), BEAT SYNC 58 (long 5C, shift 60), TEMPO CC 00/20 (min = "-" side)
-- Jog: platter CC 22 (vinyl on) / 23 (off), + shift 29, side CC 21, relative around 0x40 (41+ clockwise, 3F- counter-clockwise). Touch note 36 (shift 67)
+- Jog: platter CC 22 (vinyl on) / 23 (off), + shift 29, side CC 21, relative around 0x40 (41+ clockwise, 3F- counter-clockwise), 720 steps for one turn. Touch note 36 (shift 67). As soon as the hand has left the top only CC 21 comes, also while the platter is still spinning
 - TRIM CC 04, EQ HI 07, MID 0B, LOW 0F, CH FADER 13. CFX B6 17 (ch 1) / 18 (ch 2). CROSSFADER B6 1F. MASTER LEVEL B6 08
 - MASTER CUE 96 63, CH CUE 54, MIC B6 05, SMART CFX 96 00, SMART FADER 96 01, HEADPHONE MIX B6 0C, HEADPHONE LEVEL B6 0D
 - FX: channel select 94 10 / 95 11, FX SELECT 94 63 (shift 64), BEAT left 94 4A right 94 4B, LEVEL/DEPTH B4 02, ON/OFF 94 or 95 47 (shift 43)
