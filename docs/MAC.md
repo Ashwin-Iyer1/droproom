@@ -40,6 +40,7 @@ What would the crowd make of your own records? That can be answered on any compu
 | The question of macOS | appears when the doors open, with the right name and text (picture below) |
 | After **Don't Allow** | nothing breaks, and the app says where to allow it |
 | After **Allow** | the crowd hears a beat that another program plays, finds its tempo, and notices when it stops. No restart needed |
+| A downloaded copy | macOS gives its usual warning, not the hopeless *“is damaged”*. The settings then offer **Open Anyway**, and the app from the zip works |
 | The programs that look at the Mac (`tools/mac/`) | compile and read a window |
 
 ![macOS asks: “Droproom” would like access to record your system audio](pictures/mac-question.jpg)
@@ -68,7 +69,9 @@ open release/Droproom/Droproom.app
 
 Only to send your changes back you have to log in once, with the [GitHub CLI](https://cli.github.com): `gh auth login`.
 
-You can also skip all this and [download the finished app](https://github.com/Ashwin-Iyer1/droproom/releases/latest). macOS then refuses to open it the first time, because it was downloaded and is not signed by a registered developer: open *System Settings → Privacy & Security*, scroll down and click **Open Anyway**. An app you have built on the same Mac opens at once.
+You can also skip all this and [download the finished app](https://github.com/Ashwin-Iyer1/droproom/releases/latest). macOS then refuses to open it the first time, because it was downloaded and is not signed by a registered developer. Click **Done**: the blue button would throw the app away. Then open *System Settings → Privacy & Security*, scroll down and click **Open Anyway**. An app you have built on the same Mac opens at once.
+
+![macOS says: “Droproom” Not Opened. The buttons are Move to Trash and Done](pictures/mac-warning.png)
 
 ### 2. The demo set
 

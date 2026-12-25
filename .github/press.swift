@@ -1,6 +1,7 @@
 /**
  * Answers a question of macOS on GitHub's throw-away build machine, where nobody sits who could click. Never use it on a real Mac.
  *   press "Allow" 60        waits up to 60 seconds for a button with this name and presses it
+ *   press "?" 10            only prints what the questions on the screen say
  */
 import AppKit
 import ApplicationServices
@@ -14,6 +15,13 @@ func find(_ e: AXUIElement, _ depth: Int) -> AXUIElement? {
     for child in (read(e, kAXChildrenAttribute) as? [AXUIElement]) ?? [] { if let found = find(child, depth + 1) { return found } }
     return nil
 }
+/// every sentence and every [button] in a window
+func words(_ e: AXUIElement, _ depth: Int) -> [String] {
+    let role = plain(read(e, kAXRoleAttribute)), title = plain(read(e, kAXTitleAttribute))
+    var all = role == kAXStaticTextRole ? [plain(read(e, kAXValueAttribute))] : role == kAXButtonRole && !title.isEmpty ? ["[\(title)]"] : []
+    if depth < 14 { for child in (read(e, kAXChildrenAttribute) as? [AXUIElement]) ?? [] { all += words(child, depth + 1) } }
+    return all.filter { !$0.isEmpty }
+}
 let end = Date(timeIntervalSinceNow: patience)
 var owners: [pid_t: String] = [:]
 while Date() < end {
@@ -21,6 +29,12 @@ while Date() < end {
     owners = [:]
     for w in windows { if let pid = w[kCGWindowOwnerPID as String] as? pid_t { owners[pid] = w[kCGWindowOwnerName as String] as? String ?? "?" } }
     for (pid, name) in owners where name != "Droproom" && name != "Dock" && name != "Finder" {
+        if wanted == "?" {
+            let said = ["CoreServicesUIAgent", "UserNotificationCenter", "universalAccessAuthWarn"].contains(name) ? words(AXUIElementCreateApplication(pid), 0) : []
+            if said.isEmpty { continue }
+            print("\(name) says: \(said.joined(separator: " | "))")
+            exit(0)
+        }
         guard let button = find(AXUIElementCreateApplication(pid), 0) else { continue }
         let pressed = AXUIElementPerformAction(button, kAXPressAction as CFString)
         print("pressed \"\(wanted)\" in \(name): \(pressed == .success ? "ok" : "error \(pressed.rawValue)")")

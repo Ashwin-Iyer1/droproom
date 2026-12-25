@@ -11,7 +11,10 @@ You stand behind the decks. In front of you is a club with 1,200 people, lasers,
 | Your own set in rekordbox | complete: the crowd follows your decks, mixer, sound and the phrases of your tracks | first version: the crowd follows the sound |
 | Where to get it | **[Download](https://github.com/Ashwin-Iyer1/droproom/releases/latest)** | **[Download](https://github.com/Ashwin-Iyer1/droproom/releases/latest)**, for Apple chips (M1 or newer) |
 
-Unpack the zip and open Droproom. It is free and not signed, so your computer warns you the first time. On Windows click **More info**, then **Run anyway**. On a Mac close the warning, then open System Settings → Privacy & Security and click **Open Anyway**.
+Unpack the zip and open Droproom. It is free and not signed, so your computer warns you the first time:
+
+- **Windows:** click **More info**, then **Run anyway**.
+- **Mac:** click **Done**, not the blue *Move to Trash*. Then open System Settings → Privacy & Security, scroll down and click **Open Anyway**.
 
 <!-- /GitHub only -->
 ## Start
@@ -27,7 +30,7 @@ rekordbox keeps playing the music and stays in control of the FLX4. Droproom run
 
 The Mac version is new. It follows the music alone and cannot look into rekordbox yet: the crowd reacts when the bass comes in, but there is no countdown to the drop.
 
-1. Open `Droproom.app`. If macOS refuses because it was downloaded: System Settings → Privacy & Security → **Open Anyway**.
+1. Open `Droproom.app`. If macOS says *“Droproom” Not Opened*, click **Done**, not the blue *Move to Trash*. Then System Settings → Privacy & Security → **Open Anyway**.
 2. Click **Open the doors** and allow Droproom to hear the sound of your Mac. Nothing is recorded.
 3. Play in rekordbox as usual.
 

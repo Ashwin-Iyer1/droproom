@@ -61,20 +61,21 @@ jobs:
           grep '^#' /tmp/finder.txt || true
       - name: What happens to somebody who downloads the zip?
         if: runner.os == 'macOS'
+        timeout-minutes: 4
         run: |
           here=~/Downloads/droproom; app=$here/Droproom/Droproom.app
           mkdir -p $here; ditto -x -k release/*.zip $here
           # the mark that a browser puts on every download
           xattr -r -w com.apple.quarantine "0081;$(printf %x $(date +%s));Safari;$(uuidgen)" $here
-          sudo spctl --global-enable || true; spctl --status || true
+          spctl --status || true
           spctl --assess --type execute -vv $app || true
-          open $app || true
-          sleep 8; screencapture -x shots/downloaded-warning.png
-          words=$(osascript -e 'tell application "System Events" to tell process "CoreServicesUIAgent" to get {value of static texts, name of buttons} of window 1' 2>&1 || true)
-          echo "macOS says: $words"
+          # waits until somebody has answered the warning, so it must not block
+          open $app & sleep 8
+          screencapture -x shots/downloaded-warning.png
+          /tmp/press "?" 5 | tee /tmp/words.txt || true
           # after the usual warning the settings offer Open Anyway. "Damaged" would be a dead end
-          if echo "$words" | grep -qi damaged; then exit 1; fi
-          /tmp/press "Done" 5 || true
+          if grep -qi damaged /tmp/words.txt; then exit 1; fi
+          /tmp/press "Done" 5 || /tmp/press "Cancel" 5 || true
           echo "--- allowed"; xattr -r -d com.apple.quarantine $here
           node tests/e2e/start.mjs --exe $app --shots shots/downloaded
 
