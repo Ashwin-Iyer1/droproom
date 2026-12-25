@@ -3,7 +3,7 @@
  * DroproomBridge protocol validator and benchmark client (Node 24 built-in WebSocket).
  *
  * Usage:
- *   node tests/bridge/client.mjs [--seconds 10] [--bridge dist-bridge/DroproomBridge.exe]
+ *   node tests/bridge/client.mjs [--seconds 10] [--bridge dist-bridge/DroproomBridge]     (.exe on Windows)
  *                                [--record out.drrec] [--replay in.drrec]
  *                                [--port <p> --token <t>]
  */
@@ -25,7 +25,7 @@ const VALID_MOODS = new Set(['high', 'mid', 'low', null]);
 function parseArgs(argv) {
   const opts = {
     seconds: 10,
-    bridgePath: resolve(repoRoot, 'dist-bridge/DroproomBridge.exe'),
+    bridgePath: resolve(repoRoot, 'dist-bridge', process.platform === 'win32' ? 'DroproomBridge.exe' : 'DroproomBridge'),
     port: null,
     token: null,
     record: null,
@@ -52,6 +52,11 @@ function parseArgs(argv) {
 
 function getProcessMetrics(pid) {
   try {
+    if (process.platform !== 'win32') {
+      // minutes:seconds and kilobytes
+      const [time, kb] = execFileSync('ps', ['-o', 'cputime=,rss=', '-p', String(pid)], { encoding: 'utf8', timeout: 5000 }).trim().split(/\s+/);
+      return { cpuMs: time.split(':').reduce((sum, part) => sum * 60 + Number(part), 0) * 1000, wsBytes: Number(kb) * 1024, privBytes: Number(kb) * 1024 };
+    }
     const ps = `$p = Get-Process -Id ${pid} -ErrorAction Stop; "$($p.TotalProcessorTime.TotalMilliseconds),$($p.WorkingSet64),$($p.PrivateMemorySize64)"`;
     const out = execFileSync('pwsh', ['-NoProfile', '-Command', ps], { encoding: 'utf8', timeout: 5000 }).trim();
     const [cpuMs, ws, priv] = out.split(',').map(Number);

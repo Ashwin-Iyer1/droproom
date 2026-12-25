@@ -6,6 +6,7 @@
  *   node tools/release.mjs                    build all parts and package them
  *   node tools/release.mjs --zip 1            and pack the folder for a download: release/Droproom-<version>-<system>.zip
  *   node tools/release.mjs --fuses 0          keep Electron's debugging switches. tests/e2e/desktop.mjs needs them to look inside the packaged app
+ *   node tools/release.mjs --helper 0         leave out the input helper, for Macs without the .NET SDK
  *   node tools/release.mjs --arch universal   Mac: arm64 (Apple chip), x64 (Intel) or universal (both). Without it: like this Mac
  *   node tools/release.mjs --sign "<certificate>" [--notarize <keychain profile>]     Mac: see docs/MAC.md, "Signing"
  */
@@ -15,6 +16,7 @@ import { spawn } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
+import { hasDotnet } from './build-bridge.mjs';
 
 const windows = process.platform === 'win32', mac = process.platform === 'darwin';
 if (!windows && !mac) throw new Error('Packages are made for Windows and macOS. Here you can run the app with: npm run build && npm start');
@@ -40,21 +42,27 @@ const run = (label, command, commandArgs, more = {}) => new Promise((done, fail)
   child.on('exit', (code) => { if (code === 0) { console.log(`${label} ok`); done(); } else fail(new Error(`${label} failed (${code})\n${text.slice(-4000)}`)); });
 });
 
-/** the helper that reads rekordbox. Windows has one. A Mac gets one as soon as somebody has built dist-bridge/DroproomBridge (docs/MAC.md) */
-async function buildHelper() {
-  // self-contained: works on PCs without .NET
-  if (windows) return run('input helper', 'dotnet', ['publish', 'bridge/DroproomBridge', '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true', '-p:PublishReadyToRun=true', '-p:DebugType=none', '-o', bridge, '--nologo']);
-  if (existsSync(join(root, 'dist-bridge', 'DroproomBridge'))) { cpSync(join(root, 'dist-bridge'), bridge, { recursive: true }); console.log('input helper ok'); }
+/** The helper that reads rekordbox. An app without it is only half of Droproom, so leaving it out has to be on purpose */
+function buildHelper() {
+  if (args.helper === '0') { console.log('without the input helper: this app cannot see the decks'); return; }
+  if (!hasDotnet()) throw new Error('The .NET SDK is missing, it builds the input helper: https://dotnet.microsoft.com/download' + (mac ? '\nWithout it: npm run release -- --helper 0' : ''));
+  const code = `import(${JSON.stringify(import.meta.resolve('./build-bridge.mjs'))}).then((m) => m.buildHelper(${JSON.stringify(bridge)}, ${JSON.stringify({ arch, alone: true })}))`;
+  return run('input helper', process.execPath, ['--input-type=module', '-e', code]);
 }
 
 /** without a certificate ("-") the app runs on this Mac, and on others after they have allowed it once */
 async function signMac(app) {
   const identity = args.sign ?? '-';
+  // --deep only looks where programs usually are inside an app, and the helper is not there
+  const helper = join(app, 'Contents', 'Resources', 'bridge', 'DroproomBridge');
   if (identity.startsWith('Developer ID')) {
     const { sign } = await import('@electron/osx-sign');
     await sign({ app, identity });
     if (args.notarize) { const { notarize } = await import('@electron/notarize'); await notarize({ appPath: app, keychainProfile: args.notarize }); console.log('notarized'); }
-  } else await run('signature', 'codesign', ['--force', '--deep', '--sign', identity, app]);
+  } else {
+    if (existsSync(helper)) await run('signature of the helper', 'codesign', ['--force', '--sign', identity, '--identifier', `${BUNDLE_ID}.helper`, helper]);
+    await run('signature', 'codesign', ['--force', '--deep', '--sign', identity, app]);
+  }
   await run('signature check', 'codesign', ['--verify', '--deep', '--strict', app]);
 }
 

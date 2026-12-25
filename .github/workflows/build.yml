@@ -28,12 +28,24 @@ jobs:
           node-version: 24
           cache: npm
       - uses: actions/setup-dotnet@v6
-        if: runner.os == 'Windows'
         with:
           dotnet-version: 10.0.x
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+
+      # there is no rekordbox here: this tells whether it builds, starts, and understands a window that was written down on a real Mac
+      - name: Input helper
+        shell: bash
+        run: |
+          npm run build:bridge
+          ls -l dist-bridge
+          if [ "$RUNNER_OS" = macOS ]; then
+            file dist-bridge/DroproomBridge; otool -L dist-bridge/DroproomBridge; otool -l dist-bridge/DroproomBridge | grep -A4 LC_BUILD_VERSION
+            dist-bridge/DroproomBridge --selftest tests/bridge/rekordbox-mac-window.jsonl
+          else dist-bridge/DroproomBridge.exe --selftest; fi
+          dist-bridge/DroproomBridge --probe 3
+          node tests/bridge/client.mjs --seconds 4 || true
 
       - name: Package the app
         run: node tools/release.mjs --zip 1

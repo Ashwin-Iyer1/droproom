@@ -5,7 +5,7 @@ namespace DroproomBridge;
 
 public sealed class AudioCapture : IDisposable
 {
-    public AudioStatus CurrentStatus { get; } = new("off", "off", null, 0, 0, null, []);
+    public AudioStatus CurrentStatus { get; } = new("off", "off", null, 48000, 0, null, []);
     public AudioCapture(Action<byte[]> onFrame, Action<AudioStatus> onStatus) { }
     public void Start() { }
     public void SetSource(string source, string? deviceId = null, string? processName = null) { }
