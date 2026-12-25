@@ -207,7 +207,7 @@ export class Ui {
       ...(!listensItself ? [this.select('Listen to', 'audioSource', [['rekordbox', 'rekordbox'], ['linein', 'A line input'], ['off', 'Nothing, use track data']]), this.lineRow] : []),
       this.slider('Light timing', 'syncOffset', -150, 200, 5, (v) => `${v > 0 ? '+' : ''}${v} ms`, 'Move right if the lights hit late, left if they hit early.'),
       h('h3', {}, 'Picture'),
-      this.select('Quality', 'quality', [['ultra', 'Ultra'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']]),
+      this.select('Quality', 'quality', [['auto', 'Automatic'], ['ultra', 'Ultra'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']], 'Automatic: as much as this computer can draw smoothly.'),
       this.slider('People in the room', 'crowdCount', 0, 2400, 100, (v) => (v === 0 ? 'Automatic' : String(v)), 'Changes when you close the settings.'),
       h('h3', {}, 'Keys'), keys,
       h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => { this.toggleSettings(false); this.actions.leave(); } }, 'Back to the entrance')));

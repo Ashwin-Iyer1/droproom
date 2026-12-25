@@ -46,6 +46,8 @@ try {
     const demo = page.getByRole('button', { name: 'Play the demo set' }), live = page.getByRole('button', { name: 'Open the doors' });
     await page.waitForFunction(() => [...document.querySelectorAll('.door button')].every((b) => !b.disabled), null, { timeout: 5000 });
     check('both entrance buttons can be used', await demo.isEnabled() && await live.isEnabled());
+    const drawn = await state(() => { const { stage } = window.__droproom, q = stage.ctx.quality; return { measured: performance.getEntriesByName('measure computer').length, what: `${q.preset}, ${q.msaa}x, ${q.crowdCount} people, ${stage.pipeline.width}x${stage.pipeline.height}` }; });
+    check('the app finds out what this computer can draw', drawn.measured === 1, drawn.what);
     await page.waitForTimeout(700);
     await shot('entrance');
     const contrast = await state(() => {
@@ -140,7 +142,9 @@ try {
     check('strobe brightness reaches the stage', await state(() => window.__droproom.stage.ctx.quality.strobeIntensity === 0.4));
     await page.getByRole('slider', { name: 'Field of view' }).fill('75');
     await page.getByRole('slider', { name: 'People in the room' }).fill('600');
-    await page.getByRole('combobox', { name: 'Quality' }).selectOption('medium');
+    const quality = page.getByRole('combobox', { name: 'Quality' });
+    check('the quality is automatic at first', await quality.inputValue() === 'auto', await quality.inputValue());
+    await quality.selectOption('medium');
     await page.evaluate(() => { document.querySelector('.drawer').scrollTop = 1e5; });
     await page.waitForTimeout(250);
     await shot('settings-end');
@@ -165,6 +169,7 @@ try {
     await page.goto(url);
     await page.waitForFunction(() => document.querySelector('.loading').classList.contains('gone'), null, { timeout: 60000 });
     check('settings are remembered', await state(() => { const q = window.__droproom.stage.ctx.quality; return q.strobeIntensity === 0.4 && q.crowdCount === 600 && q.preset === 'medium'; }));
+    check('a quality chosen by hand is not measured again', await state(() => performance.getEntriesByName('measure computer').length) === 0);
     check('and so are the light colors', (await palette()).name === 'Orange to red', (await palette()).name);
     await page.setViewportSize({ width: 1024, height: 600 });
     await page.waitForTimeout(500);

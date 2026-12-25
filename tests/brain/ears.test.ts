@@ -8,7 +8,7 @@ import type { Section, ShowEvent } from '../../src/core/types';
 import { DspCore } from '../../src/audio/dsp-core';
 import { ShowBrain } from '../../src/brain/brain';
 import { decodeToF32, demoFile, demoInfo, hasFfmpeg } from '../audio/decode';
-import { makeRoundKickFixture } from '../audio/synth-fixtures';
+import { makeBassGapFixture, makeRoundKickFixture } from '../audio/synth-fixtures';
 
 interface Demo { audioFile: string; bpm: number; totalBeats: number; sections: Array<{ startBeat: number; endBeat: number; kind: Section }> }
 interface Night { brain: ShowBrain; events: Array<ShowEvent & { trackBeat: number }>; /** the section at every quarter beat of the track */ story: Section[]; at(beat: number): Section }
@@ -49,6 +49,21 @@ describe.skipIf(!hasFfmpeg)('sound alone, no rekordbox', () => {
       expect(night.events.filter((e) => e.type === 'fakeout')).toHaveLength(0);
     });
   }
+});
+
+// heard in a real set on a Mac: a record at 108 leaves the bass out for a beat and a half, and the crowd was surprised when it was back
+it.each([[108, 1.5], [108, 2], [128, 2]])('at %i bpm, %f beats without bass are the record, not a move of the DJ', (bpm, gap) => {
+  const night = listen({ bpm, totalBeats: 96 }, makeBassGapFixture(bpm, gap).pcm);
+  expect(night.events.filter((e) => e.type === 'bassCut').map((e) => e.trackBeat)).toEqual([]);
+});
+it.each([108, 128])('at %i bpm, a longer cut is noticed while the bass is away, and so is its return', (bpm) => {
+  const night = listen({ bpm, totalBeats: 96 }, makeBassGapFixture(bpm, 6).pcm);
+  const cuts = night.events.filter((e) => e.type === 'bassCut').map((e) => e.trackBeat), back = night.events.filter((e) => e.type === 'bassReturn' || e.type === 'drop').map((e) => e.trackBeat);
+  for (const start of [42, 58, 74]) {
+    expect(cuts.filter((b) => b > start + 2 && b < start + 3)).toHaveLength(1);
+    expect(back.some((b) => b > start + 5.9 && b < start + 6.5)).toBe(true);
+  }
+  expect(cuts.filter((b) => b < 90)).toHaveLength(3);
 });
 
 it('dances to a record with a round kick, too', () => {

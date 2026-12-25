@@ -14,6 +14,8 @@ app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+// a Mac: listen to every output. Chromium wants to hear only the one chosen in the system settings, but a DJ often plays through the controller alone
+if (process.platform === 'darwin') app.commandLine.appendSwitch('enable-features', 'MacCatapCaptureAllDevices');
 
 const WINDOWS = process.platform === 'win32', MAC = process.platform === 'darwin';
 const root = join(import.meta.dirname, '..');
