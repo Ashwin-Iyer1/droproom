@@ -11,6 +11,8 @@ You stand behind the decks. In front of you is a club with 1,200 people, lasers,
 | Your own set in rekordbox | complete: the crowd follows your decks, mixer, sound and the phrases of your tracks | the same, once you allow Droproom to see the rekordbox window. Without that the crowd follows the sound |
 | Where to get it | **[Download](https://github.com/Ashwin-Iyer1/droproom/releases/latest)** | **[Download](https://github.com/Ashwin-Iyer1/droproom/releases/latest)**, for Apple chips (M1 or newer) |
 
+This page describes version 1.1.0. The downloads are still 1.0.0: there the Mac app follows the sound alone, and a loop before a drop starts the countdown again. Until 1.1.0 is out you can [build it yourself](docs/BUILDING.md).
+
 Unpack the zip and open Droproom. It is free and not signed, so your computer warns you the first time:
 
 - **Windows:** click **More info**, then **Run anyway**.
