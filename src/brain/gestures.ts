@@ -165,10 +165,14 @@ export class GestureDetector {
     if (!known && !bassExpected) this.cutActive = false;
 
     if (!this.cutActive) {
-      this.cutHold = this.bassCut > 0.62 && (known || bassExpected) ? this.cutHold + dt : 0;
-      if (this.cutHold > 0.18) {
+      const away = this.bassCut > 0.62 && (known || bassExpected);
+      this.cutHold = away ? this.cutHold + dt : 0;
+      this.cutBeats = away && !known ? this.cutBeats + beats : 0;
+      // a knob tells it at once. The sound tells it a beat late, and many records leave the bass out for a beat or two by themselves: then the
+      // crowd would be surprised in the very moment the bass is back
+      if (known ? this.cutHold > 0.18 : this.cutBeats > 1.5) {
         this.cutActive = true;
-        this.cutBeats = this.openBeats = 0;
+        this.openBeats = 0;
         // bass that ended by itself was not cut. But the crowd will still notice when the DJ lets the other record's bass in
         const byHand = !known || this.audible[this.bassFrom] * (1 - this.ownCut[this.bassFrom]) < 0.4;
         if (bassExpected && byHand) emit('bassCut', clamp01(0.5 + 0.5 * this.bassCut), this.dominant);

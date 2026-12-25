@@ -584,6 +584,24 @@ export function makeRoundKickFixture(bpm = 124, durationSec = 20, sr = 48000): S
   return { name: `round_kick_${bpm}`, sampleRate: sr, pcm, durationSec, expectedBpm: bpm, beatTimes, kickTimes: beatTimes };
 }
 
+/** Kick, bass line, clap and hats. Kick and bass are left out for the last `gap` beats of every 16, from beat 32 on */
+export function makeBassGapFixture(bpm: number, gap: number, beats = 96, sr = 48000): SynthFixture {
+  const beatSec = 60 / bpm, pcm = new Float32Array(Math.floor(beats * beatSec * sr) * 2), kick = synthKickShot(sr), snare = synthSnareShot(sr), hat = synthHatShot(sr, true);
+  const away = (b: number) => b >= 32 && b % 16 >= 16 - gap, beatTimes: number[] = [], kickTimes: number[] = [];
+  for (let b = 0; b < beats; b++) {
+    beatTimes.push(b * beatSec);
+    if (!away(b)) { kickTimes.push(b * beatSec); addMonoToStereo(pcm, Math.round(b * beatSec * sr), kick, 0.76); }
+    if (b % 2 === 1) addMonoToStereo(pcm, Math.round(b * beatSec * sr), snare, 0.42);
+    addMonoToStereo(pcm, Math.round((b + 0.5) * beatSec * sr), hat, 0.3);
+  }
+  for (let i = 0; i < pcm.length / 2; i++) {
+    const b = i / sr / beatSec;
+    const bass = away(b) ? 0 : Math.sin((2 * Math.PI * 52 * i) / sr) * 0.3 * Math.min(1, (b % 1) * 6);
+    pcm[2 * i] = Math.tanh((pcm[2 * i] + bass) * 0.85); pcm[2 * i + 1] = Math.tanh((pcm[2 * i + 1] + bass) * 0.85);
+  }
+  return { name: `bass_gap_${gap}`, sampleRate: sr, pcm, durationSec: beats * beatSec, expectedBpm: bpm, beatTimes, kickTimes };
+}
+
 /** A groove, then kicks on every `step` beats for `length` seconds, then the groove again. The hats and the clap go on all the time. */
 export function makeKickPatternFixture(bpm: number, step: number, from = 20, length = 8, durationSec = 40, sr = 48000): SynthFixture {
   const pcm = new Float32Array(Math.floor(durationSec * sr) * 2), beatSec = 60 / bpm, kick = synthKickShot(sr), snare = synthSnareShot(sr), hat = synthHatShot(sr, true);
