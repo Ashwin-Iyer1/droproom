@@ -229,6 +229,8 @@ export class RenderPipeline {
   };
   width = 0;
   height = 0;
+  /** where the finished picture goes. null = to the screen */
+  screen: THREE.WebGLRenderTarget | null = null;
 
   private hdr!: THREE.WebGLRenderTarget;
   private composite!: THREE.WebGLRenderTarget;
@@ -334,7 +336,7 @@ export class RenderPipeline {
     f.uSize.value.set(this.width, this.height); f.uTime.value = time;
     f.uExposure.value = p.exposure; f.uBloomAmt.value = p.bloom; f.uVignette.value = p.vignette; f.uGrain.value = p.grain;
     f.uAberration.value = p.aberration; f.uFlash.value = p.flash; f.uSaturation.value = p.saturation;
-    this.finalPass.render(renderer, null);
+    this.finalPass.render(renderer, this.screen);
   }
 
   private disposeTargets(): void {

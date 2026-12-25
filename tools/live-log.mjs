@@ -32,7 +32,7 @@ try {
   const page = await browser.newPage({ viewport: { width, height } });
   page.on('pageerror', (e) => console.log(`[page crash] ${e.stack ?? e}`));
   page.on('console', (m) => { if (m.type() === 'error') console.log(`[page] ${m.text().slice(0, 300)}`); });
-  await page.addInitScript((q) => { localStorage.setItem('droproom.settings.v1', JSON.stringify({ quality: q })); }, args.quality ?? 'low');
+  await page.addInitScript((q) => { localStorage.setItem('droproom.settings.v1', JSON.stringify({ quality: q, version: 2 })); }, args.quality ?? 'low');
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/index.html?live=1&bridge=${encodeURIComponent(socket)}`);
   await page.waitForFunction(() => window.__droproom && performance.getEntriesByName('first frame').length > 0, null, { timeout: 60000 });
   await page.evaluate(() => {

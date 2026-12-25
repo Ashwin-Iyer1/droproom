@@ -20,6 +20,7 @@ export class StageRuntime {
   onProgress: ((fraction: number, label: string) => void) | null = null;
   onFault: ((module: string, error: unknown, disabled: boolean) => void) | null = null;
   private readonly faults = new Map<ShowModule, number>();
+  private mark: WebGLSync | null = null;
 
   constructor(canvas: HTMLCanvasElement, quality: QualitySettings, assetBase = './assets/') {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
@@ -94,6 +95,50 @@ export class StageRuntime {
     performance.measure('compile shaders', { start, end: performance.now() });
     this.update(show, []);
     this.render(show);
+  }
+
+  /**
+   * Milliseconds this computer needs for one picture of so many pixels. What is on the screen stays there, but the page is blocked for moments, and
+   * resize() has to follow. A graphics chip that had nothing to do wakes up slowly: the fastest of several rounds counts.
+   */
+  async measure(show: ShowState, width: number, height: number): Promise<number> {
+    const gl = this.renderer.getContext(), pixel = new Uint8Array(4), w = Math.round(width), h = Math.round(height);
+    const paper = new THREE.WebGLRenderTarget(w, h, { depthBuffer: false });
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+    this.pipeline.resize(w, h, this.ctx.quality);
+    const draw = (pictures: number): number => {
+      const start = performance.now();
+      this.pipeline.screen = paper;
+      for (let i = 0; i < pictures; i++) { this.update(show, []); this.render(show); }
+      this.pipeline.screen = null;
+      this.renderer.setRenderTarget(paper);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); // comes back when everything is drawn
+      this.renderer.setRenderTarget(null);
+      return (performance.now() - start) / pictures;
+    };
+    draw(1); // the first one makes the buffers
+    let best = draw(1);
+    for (let same = 0, spent = 0; same < 2 && spent < 900;) {
+      const pictures = Math.min(10, Math.max(2, Math.round(80 / best))), ms = draw(pictures);
+      spent += ms * pictures;
+      same = ms < best * 0.97 ? 0 : same + 1;
+      best = Math.min(best, ms);
+      await new Promise((resolve) => setTimeout(resolve));
+    }
+    paper.dispose();
+    return best;
+  }
+
+  /** is the graphics chip still drawing the picture that was marked last? */
+  get busy(): boolean {
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    return this.mark !== null && gl.getSyncParameter(this.mark, gl.SYNC_STATUS) !== gl.SIGNALED;
+  }
+  markPicture(): void {
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    if (this.mark) gl.deleteSync(this.mark);
+    this.mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   }
 
   /** advance every module without drawing (also used to warm up particles and crowds) */
