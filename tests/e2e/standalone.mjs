@@ -2,7 +2,7 @@
 /**
  * The app that hears the computer and talks to the FLX4 by itself: on a Mac without and with the helper that sees the decks, and in a browser.
  * Sound, controller and helper are pretended: nothing of this computer is captured, and no MIDI port is opened.
- *   node tests/e2e/standalone.mjs --part mac|helper|browser [--shots tests/shots/standalone]     exit code 1 when a check fails
+ *   node tests/e2e/standalone.mjs --part mac|permission|helper|browser [--shots tests/shots/standalone]     exit code 1 when a check fails
  * The parts do not depend on each other: run them at the same time to finish sooner.
  */
 import { createServer } from 'vite';
@@ -126,8 +126,11 @@ try {
   await mac.evaluate(() => window.__fake.plug(true));
   await mac.waitForTimeout(300);
   check('plugged in again: it is back', (await lamps())[2] === 'ok: Connected.', (await lamps())[2]);
+  }
 
-  // no permission
+  if (part === 'permission' || part === 'all') {
+  // ── the same Mac asks before anybody may listen ──
+  const mac = await open(true), { lamps, brain, notice, doors, leave } = tools(mac);
   await mac.evaluate(() => { window.__fake.sound = 'ended'; });
   await doors.click();
   await mac.waitForFunction(() => !document.querySelector('.notice').hidden, null, { timeout: 8000 }).catch(() => {});
@@ -139,6 +142,8 @@ try {
   await doors.click();
   await mac.waitForFunction(() => window.__droproom.brain.state.level > 0.05, null, { timeout: 15000 }).catch(() => {});
   check('once allowed, the next try works', await brain('s.level > 0.05') && await notice() === '');
+  await mac.waitForFunction(() => window.__droproom.brain.state.bpm > 0, null, { timeout: 15000 }).catch(() => {});
+  check('a set with a tempo', await brain('s.bpm > 0'), await brain('s.bpm.toFixed(1)'));
   await leave();
 
   // while macOS asks

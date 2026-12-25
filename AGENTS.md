@@ -16,7 +16,7 @@ For people and for coding agents. Start with [README.md](README.md), then the do
 ```
 npm install && npm run build && npm start      run it
 npm run typecheck && npm test                  after every change
-npm run test:app                               after changes in src/ (needs Chrome, about a minute and a half)
+npm run test:app                               after changes in src/ (needs Chrome, about a minute)
 npm run release                                the finished app in release/
 ```
 

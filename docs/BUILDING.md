@@ -42,7 +42,7 @@ To work on the page inside the desktop app, start `npm run dev`, set the environ
 | Command | What it checks | Needs |
 |---|---|---|
 | `npm test` | brain, sound analysis, FLX4 messages, crowd, crowd sound, colours (about 20 s) | nothing |
-| `npm run test:app` | the app like a user would use it: demo set, keys, settings, a pretended helper with rekordbox and FLX4, a pretended Mac (about a minute and a half) | Chrome |
+| `npm run test:app` | the app like a user would use it: demo set, keys, settings, a pretended helper with rekordbox and FLX4, a pretended Mac (about a minute) | Chrome |
 | `npm run build && node tests/e2e/desktop.mjs` | the desktop app with the real helper, also when the helper hangs | Windows, a desktop |
 | `npm run release && node tests/e2e/start.mjs --exe release/Droproom/Droproom.app` | does the finished app start, play and end? (`Droproom.exe` on Windows). On a Mac `--beat 1` also plays a beat out loud and checks that the crowd hears it | a desktop |
 | `npm run release && node tests/e2e/mac-decks.mjs --exe release/Droproom/Droproom.app` | the whole way from a rekordbox window to the crowd, with a pretended rekordbox that turns its knobs | a Mac without rekordbox running, the Accessibility permission for the terminal |

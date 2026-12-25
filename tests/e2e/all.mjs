@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-/** All tests that need a browser, three at a time. Prints what failed.   npm run test:app [-- --at-once 2] */
+/** All tests that need a browser, four at a time. Prints what failed.   npm run test:app [-- --at-once 2] */
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
 
-const parts = [['app', 'show'], ['app', 'settings'], ['bridge', 'flx4'], ['bridge', 'rekordbox'], ['standalone', 'mac'], ['standalone', 'helper'], ['standalone', 'browser']];
-const atOnce = process.argv.includes('--at-once') ? Number(process.argv[process.argv.indexOf('--at-once') + 1]) : 3;
+// the longest first, so that nobody has to wait for it at the end
+const parts = [['standalone', 'mac'], ['bridge', 'flx4'], ['bridge', 'rekordbox'], ['standalone', 'permission'], ['app', 'show'], ['app', 'settings'], ['standalone', 'helper'], ['standalone', 'browser']];
+const atOnce = process.argv.includes('--at-once') ? Number(process.argv[process.argv.indexOf('--at-once') + 1]) : 4;
 let failed = 0;
 const run = ([file, part]) => new Promise((done) => {
   const started = Date.now(), child = spawn(process.execPath, [join(import.meta.dirname, `${file}.mjs`), '--part', part], { stdio: ['ignore', 'pipe', 'pipe'] });
