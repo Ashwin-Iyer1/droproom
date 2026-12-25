@@ -53,6 +53,9 @@ const RISER_MEMORY = 4.8;
 /** so many beats of kick and bass are no breakdown, whatever the analysis says */
 const PUMPING = 6;
 
+/** kick and bass, all that dancing needs */
+const drives = (f: AudioFeatures): boolean => f.kickPresence > 0.6 && f.bassPresence > 0.55;
+
 export class Narrator {
   section: Section = 'silence';
   sectionTime = 0;
@@ -103,6 +106,8 @@ export class Narrator {
   /** beats of kick and bass that were heard in a calm part of the track */
   private pump = 0;
   private pumping = false;
+  /** beats of kick and bass until now, whichever record they come from */
+  private driving = 0;
 
   private go(section: Section, emit: Emit, strength = 1): void {
     if (section === this.section) return;
@@ -211,6 +216,7 @@ export class Narrator {
     this.bassBack = f.bassPresence >= 0.35 && this.bassAway > 1 ? 0 : this.bassBack + beats;
     this.bassAway = f.bassPresence < 0.35 ? this.bassAway + beats : 0;
     this.quiet = f.bassPresence < 0.4 && f.kickPresence < 0.4 ? this.quiet + beats : 0;
+    this.driving = drives(f) ? Math.min(PUMPING + 2, this.driving + beats) : Math.max(0, this.driving - 2 * beats);
     this.peakRiser = Math.max(this.peakRiser * Math.exp(-beats / 24), f.riser);
     // the riser is measured against the last seconds. When the bass has just left, everything is brighter than before: only a drum roll counts then
     this.bassGone = f.bassPresence < 0.35 ? this.bassGone + dt : 0;
@@ -229,6 +235,8 @@ export class Narrator {
     // that a loop has jumped back is noticed a moment later: what begins at its end was not played yet
     const reached = waits || released ? Math.min(this.reached, beat) : this.reached;
     this.reached = continuous ? Math.max(reached, beat) : beat;
+    // another record leads now, but kick and bass have gone on all the time: the party does not stop for its analysis
+    if (this.lastPlanId !== plan.id && this.driving >= PUMPING) { this.pumping = true; this.pump = PUMPING - 2; }
     this.lastPlanBeat = beat;
     this.lastPlanId = plan.id;
     this.lastPlace = plan.place;
@@ -303,8 +311,9 @@ export class Narrator {
       if (planned !== 'drop' && this.sectionBeats > 6) this.go(planned === 'silence' ? 'groove' : planned, emit, 0.8);
       else if (this.sectionBeats > DROP_BEATS) this.go('groove', emit, 0.8);
     } else if (planned === 'drop') {
-      // we joined in the middle of a drop section, for example after a cut or a hot cue: with bass that is a drop moment of its own
-      if (!continuous && this.section !== 'groove' && bassCut < 0.5) this.expected = { strength: 0.5, left: 2 };
+      // we joined in the middle of a drop section, for example after a cut or a hot cue: when that brings the bass, it is a drop moment of its own
+      const brings = !audio || this.bassAway > 1 || this.bassBack < 3;
+      if (!continuous && this.section !== 'groove' && bassCut < 0.5 && brings) this.expected = { strength: 0.5, left: 2 };
       else if (this.section !== 'groove') this.go('groove', emit, 0.8);
     } else if (planned !== this.section) {
       const build = planned === 'buildup' && next ? next.strength : 0.8;
@@ -334,7 +343,7 @@ export class Narrator {
   private notSoCalm(planned: Section, f: AudioFeatures, telling: boolean, beats: number): Section {
     if (planned !== 'breakdown' && planned !== 'silence') { this.pump = 0; this.pumping = false; return planned; }
     // a bass that the DJ holds back says nothing about the track
-    if (telling) this.pump = f.kickPresence > 0.6 && f.bassPresence > 0.55 ? Math.min(PUMPING + 2, this.pump + beats) : Math.max(0, this.pump - 2 * beats);
+    if (telling) this.pump = drives(f) ? Math.min(PUMPING + 2, this.pump + beats) : Math.max(0, this.pump - 2 * beats);
     if (this.pump >= PUMPING) this.pumping = true; else if (this.pump === 0) this.pumping = false;
     return this.pumping ? 'groove' : planned;
   }

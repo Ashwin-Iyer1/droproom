@@ -15,6 +15,12 @@ function both(a: number, b: number, seed = 1): Rig {
   return r;
 }
 const drops = (r: Rig, from = 0) => r.log.slice(from).filter((e) => e.type === 'drop');
+/** no hand moves a fader in an instant */
+function fade(r: Rig, i: 0 | 1, to: number, seconds: number, look?: () => void): void {
+  const from = r.decks[i].fader, start = r.now;
+  r.run(seconds, () => { r.decks[i].fader = from + (to - from) * Math.min(1, (r.now - start) / seconds); look?.(); });
+  r.decks[i].fader = to;
+}
 
 describe('two records at full volume', () => {
   it('the drop of the second one counts while the first is in its breakdown', () => {
@@ -30,15 +36,15 @@ describe('two records at full volume', () => {
     }
   });
   it('a fader that is closed for a moment before the drop does not end the wait', () => {
-    for (const beats of [1, 2.7, 3.5]) {
+    for (const beats of [1, 2.7, 3.5]) for (const takes of [0.02, 0.15, 0.3]) {
       // the second record runs in its groove all the time
       const r = both(140, 40);
       r.until(0, 151.5);
       const s = r.brain.state, tension = s.buildup, from = r.log.length;
       let least = 1, back = 0, left = s.dropIn;
       const look = () => { least = Math.min(least, s.buildup); back = Math.max(back, s.dropIn - left); left = s.dropIn; };
-      r.decks[0].fader = 0; r.run(beats * BEAT, look);
-      r.decks[0].fader = 1; r.until(0, 159, look);
+      fade(r, 0, 0, takes, look); r.run(beats * BEAT - 2 * takes, look);
+      fade(r, 0, 1, takes, look); r.until(0, 159, look);
       expect(least, `${beats} beats`).toBeGreaterThan(tension - 0.05);
       expect(back, `${beats} beats`).toBeLessThan(0.3);
       r.until(0, 168);
@@ -65,6 +71,33 @@ describe('two records at full volume', () => {
     r.run(BEAT * 2);
     expect(r.brain.gestures.dominant).toBe(1);
     expect(r.brain.state.section).toBe('groove');
+  });
+});
+
+describe('a record that is faded in and out over a running beat', () => {
+  /** on paper beats 64 to 192 are a breakdown, but kick and bass go on */
+  const CALM_ON_PAPER: Part[] = [{ beats: 64, bass: 1, level: 0.9, kind: 'up' }, { beats: 128, bass: 0.2, level: 0.5, kind: 'down' }, { beats: 64, bass: 1, level: 1, kind: 'chorus' }];
+  it('brings no drop, wherever the other one says it is', () => {
+    for (const takes of [0.05, 0.4, 1.5]) for (const seed of [1, 2]) {
+      const r = rigWithTrack(126, seed);
+      r.decks[0].seekBeat(150); r.run(BEAT * 4);
+      r.load(1, 'Calm on paper', CALM_ON_PAPER, 126);
+      r.decks[1].parts = CALM_ON_PAPER.map((p, i) => (i === 1 ? { ...p, bass: 0.9 } : p));
+      r.decks[1].position = r.decks[0].position - 70 * BEAT; r.decks[1].playing = true;
+      r.until(0, 186);
+      const from = r.log.length;
+      for (let k = 0; k < 3; k++) { fade(r, 0, 0, takes); r.run(BEAT * 7); fade(r, 0, 1, takes); r.run(BEAT * 5); }
+      expect(drops(r, from), `${takes} s, seed ${seed}`).toHaveLength(0);
+      expect(r.types(from).filter((t) => t === 'breakdown'), `${takes} s, seed ${seed}`).toEqual([]);
+    }
+  });
+  it('brings one when the room was without bass', () => {
+    // the first record goes on unheard to beat 176, the second one is in its breakdown
+    const r = both(150, 98); r.decks[0].fader = 0; r.run(BEAT * 26);
+    expect(r.brain.state.section).toBe('breakdown');
+    const from = r.log.length;
+    fade(r, 0, 1, 0.1); r.run(BEAT * 6);
+    expect(drops(r, from)).toHaveLength(1);
   });
 });
 

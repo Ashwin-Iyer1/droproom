@@ -27,6 +27,8 @@ const THRILL = 1.5;
 const PATIENCE = 4;
 /** a deck quieter than this is not heard */
 const GONE = 0.12;
+/** a fader on its way: after this nobody has to wait any longer to see where it stops, beats */
+const ON_ITS_WAY = 0.75;
 
 /** beats until the drop this record is building up to, Infinity = it is not */
 function untilDrop(d: DeckTracker): number {
@@ -51,6 +53,8 @@ export class Lead {
   /** beats each deck has been heard without a break */
   private readonly heardFor: [number, number] = [0, 0];
   private rival: DeckIndex | null = null;
+  /** beats the other record has counted for more while both could be heard */
+  private rivalFor = 0;
   private crossfaderRest = NaN;
   private crossfaderMoved = -99;
 
@@ -77,6 +81,7 @@ export class Lead {
     if (next === this.deck) { this.rival = null; return null; }
     const sudden = this.rival !== next;
     this.rival = next;
+    this.rivalFor = sudden || this.cutFor > 0 ? 0 : this.rivalFor + beats;
     if (!this.keeps(decks[this.deck], decks[next], next)) {
       this.deck = next;
       this.since = this.cutFor = 0;
@@ -86,9 +91,10 @@ export class Lead {
   }
 
   private keeps(lead: DeckTracker, other: DeckTracker, next: DeckIndex): boolean {
-    if (this.cutFor === 0 || this.cutFor > PATIENCE || !lead.playing) return false;
+    if (this.cutFor > PATIENCE || !lead.playing) return false;
     // the DJ has cut to the drop of the other record
     if (untilDrop(other) <= PATIENCE || sinceDrop(other) < 1.3) return false;
+    if (this.cutFor === 0) return this.rivalFor < ON_ITS_WAY;
     // a record that was there all the time is nothing new. One that comes in with this cut may be the release everybody was waiting for
     return sinceDrop(lead) < FRESH || (untilDrop(lead) < Infinity && this.heardFor[next] - this.cutFor > PATIENCE);
   }
