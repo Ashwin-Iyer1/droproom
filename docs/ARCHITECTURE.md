@@ -43,8 +43,11 @@ See [PROTOCOL.md](PROTOCOL.md#who-does-what) and [MAC.md](MAC.md).
 
 | File | Question it answers |
 |---|---|
-| `motion.ts` | Where is the record right now, and is a hand on it? rekordbox shows the time in steps of 0.1 s and we may read it late, but never early. The reading that proves the furthest position defines the line; readings that cannot belong to it are a jump, a hand or a stop |
+| `motion.ts` | Where is the record right now, and is a hand on it? rekordbox shows the time in steps of 0.1 s and we may read it late, but never early. The reading that proves the furthest position defines the line; readings that cannot belong to it are a jump, a hand or a stop. On a Mac the display is drawn only ten times a second (`slowDisplay`): each step is less exact, but there is no doubt about the direction |
 | `deck-tracker.ts` | Everything known about one deck: knobs, track, beat grid, position |
+| `loops.ts` | Does the record play the same beats again and again? Then the story waits at the end of the loop |
+| `lead.ts` | Which of the two records tells the story? The one that drives the room: with the bass, or with a drop that is near |
+| `hands.ts` | What do the platter and the pads of the FLX4 say themselves? Only on a Mac, where two programs may listen to it |
 | `gestures.ts` | What is the DJ doing: scratch, spin back, loop, loop roll, hot cue, bass cut, filter, cut, mix, clash |
 | `clock.ts` | One steady beat for the whole room, from the grid and the kick drum |
 | `sound-delay.ts`, `waveform.ts` | How much later than rekordbox's time display does the sound arrive? Every kick that is heard is held against the waveform of the track |
@@ -53,9 +56,9 @@ See [PROTOCOL.md](PROTOCOL.md#who-does-what) and [MAC.md](MAC.md).
 
 Works with less, too: without a beat grid the sound decides alone, without sound (PC MASTER OUT off) the track analysis runs the show.
 
-### What two real sets taught us
+### What real sets taught us
 
-Recorded with `tools/live-log.mjs --trace`, replayed with `tools/replay.mjs`. Each point has a test in `tests/brain/live.test.ts`.
+Recorded with `tools/live-log.mjs --trace`, replayed with `tools/replay.mjs`. Each point has a test in `tests/brain/`: `live.test.ts`, `loops.test.ts`, `lead.test.ts`, `hands.test.ts`.
 
 - **The sound is late.** With PC MASTER OUT it arrives about 90 ms after the time rekordbox shows. Every position the brain uses is shifted by
   the measured delay, so beats land within about 15 ms of the kicks that are heard. The last value is kept in the settings
@@ -68,6 +71,16 @@ Recorded with `tools/live-log.mjs --trace`, replayed with `tools/replay.mjs`. Ea
 - **A hand on the platter stops the story.** A spin back runs through half the track within a second; phrases and drops wait until the record
   plays again.
 - **Small drops need a witness.** The analysis also finds little lifts. They only count when the bass is really heard.
+- **A loop does not count down.** Every jump back looked like a new place in the track: the countdown started again, and the beat was pushed
+  ahead to line up with it, so everybody raced through their dance. Now the story waits at the end of the loop until the record is past it. The
+  bars go on, the tension rises, the wall says WAIT FOR IT. Up to 16 beats are a loop, 32 are a whole phrase and are told again.
+- **The beat may jump, people may not.** `skipped` holds all the beats that `beat` has jumped over. Dancers, cameras and walls follow
+  `beat - skipped`, which only runs forward.
+- **A drop at the end of a loop looks real** until the record jumps back. Without the buttons of the FLX4 nobody can know, so the show takes
+  that drop back and builds up again.
+- **A fader that is closed for a moment changes nothing.** The record keeps the lead for four beats, unless the DJ has cut to the other one's drop.
+- **Calm on paper, loud in the room.** After six beats of kick and bass it is a groove, whatever the analysis calls that part.
+- **A LOW knob takes away only what is there.** In a part without bass it is no bass cut.
 
 ## Frame loop
 
@@ -112,7 +125,10 @@ positions are in `src/core/venue.ts`; use the constants, do not retype numbers. 
 | `level`, `bass`, `mid`, `high`, `spectrum[64]` | continuous intensity and visualisers |
 | `section` | the story: `silence, intro, groove, breakdown, buildup, drop, outro` |
 | `buildup` 0..1 | tension. Everything tightens, speeds up, gets whiter, narrows. 1 right before the drop |
-| `dropIn` | beats until the expected drop (Infinity if unknown): lets things anticipate |
+| `skipped` | whole beats that `beat` has jumped over. What moves smoothly follows `beat - skipped` |
+| `phraseBeat` | beats since the phrase of the track began, stands still in a loop |
+| `dropIn` | beats until the expected drop (Infinity if unknown): lets things anticipate. Never goes back in a loop |
+| `dropWaits` | the DJ keeps the drop waiting, with a loop or the LOW knob: show no number, nobody knows when it comes |
 | `blackout` | 1 in the beat before the drop: lights off. The black moment makes the drop hit |
 | `dropEnergy` | 1 at the drop, fades over ~16 bars: scales the wildest effects |
 | `energy` | overall activity right now; `hype` = how well the night is going |

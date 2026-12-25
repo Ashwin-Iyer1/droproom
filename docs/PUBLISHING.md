@@ -2,7 +2,7 @@
 
 How to give Droproom to other people as a fun app for DJs. Prices and rules were looked up in December 2026.
 
-**Recommendation: [itch.io](https://itch.io), free of charge, with a zip for Windows now and one for the Mac later.** GitHub keeps the source code, itch.io has the page that people see.
+**Recommendation: [itch.io](https://itch.io), free of charge, with one zip for Windows and one for the Mac.** GitHub keeps the source code, itch.io has the page that people see.
 
 | | itch.io | GitHub Releases | Steam | Microsoft Store | Mac App Store |
 |---|---|---|---|---|---|
@@ -23,7 +23,7 @@ How to give Droproom to other people as a fun app for DJs. Prices and rules were
 
 You must be 18, or have the permission of a parent ([terms](https://itch.io/docs/legal/terms)).
 
-1. Make the zip: `npm run release -- --zip 1` → `release/Droproom-1.0.0-windows.zip` (about 230 MB). Close Droproom first.
+1. Take both zips from [GitHub Releases](https://github.com/Ashwin-Iyer1/droproom/releases/latest) (230 MB for Windows, 155 MB for the Mac), or make them yourself: `npm run release -- --zip 1`, on Windows and on a Mac.
 2. Create an account at [itch.io](https://itch.io/register), then *Dashboard → Create new project*.
 3. Fill in the page:
 
@@ -34,7 +34,7 @@ You must be 18, or have the permission of a parent ([terms](https://itch.io/docs
 | Classification | Tools or Games. *Games* brings more visitors, *Tools* is more honest. Choose Games if you present the demo set first |
 | Kind of project | Downloadable |
 | Pricing | No payments, or *$0 or donate* |
-| Uploads | the zip, marked as *Windows* |
+| Uploads | both zips, one marked as *Windows*, the other as *macOS* |
 | Genre, tags | Rhythm / Simulation. Tags: `dj`, `music`, `crowd`, `club`, `rekordbox`, `ddj-flx4`, `3d`, `first-person`, `midi` |
 | Input | Keyboard, Mouse, Other (MIDI controller) |
 | Generative AI disclosure | **Yes, truthfully**: code, text, and the graphics and sounds made with it. itch.io [asks for a truthful answer](https://itch.io/docs/creators/quality-guidelines) |
@@ -68,14 +68,14 @@ butler push release/Droproom <your itch name>/droproom:mac --userversion 1.0.1  
 > No controller? Play the demo set and watch, or switch through the five cameras.
 >
 > **What you need**
-> - Windows 11 and a graphics card for games
-> - for your own set: rekordbox 7 in PERFORMANCE mode, with the Mixer panel shown and PC MASTER OUT turned on. Tested with the DDJ-FLX4
+> - Windows 11 and a graphics card for games, or a Mac with an Apple chip and macOS 14.2 or newer
+> - for your own set: rekordbox 7 in PERFORMANCE mode, with the Mixer panel shown, on Windows also PC MASTER OUT turned on. Tested with the DDJ-FLX4
 >
 > **What it does not do**
 > It changes nothing in rekordbox, records nothing, never uses a microphone and never connects to the internet.
 >
 > **The first start**
-> Windows shows a blue window because this app is not signed: click *More info*, then *Run anyway*.
+> This app is free and not signed, so your computer warns you once. Windows: click *More info*, then *Run anyway*. Mac: click *Done*, then open System Settings → Privacy & Security and click *Open Anyway*. On a Mac, Droproom also asks to hear the sound and to see the rekordbox window. It only listens and looks.
 >
 > ⚠️ **Contains strobes and flashing lights that may trigger seizures in people with photosensitive epilepsy.** Stop immediately if you feel unwell. *Reduced flashing* at the entrance replaces the strobes with slow, soft changes.
 >

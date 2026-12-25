@@ -48,7 +48,13 @@ Each of them can be missing, and the show goes on with the others.
 
 **Read positions like a time display.** rekordbox shows the time in steps of 0.1 s, and reading takes time. A reading can be late but never early, so the reading that proves the furthest position wins (`src/brain/motion.ts`).
 
-**The sound is late, and that is measured.** With PC MASTER OUT it arrives about 90 ms after the time on rekordbox's display. The app compares every kick it hears with the waveform of the track and corrects the delay by itself.
+**A loop holds the story, not the party.** A DJ who loops the last bars before a drop wants the room to wait. So the countdown stands still, the dancing goes on, and the tension rises until the record is let go. The app knows a loop from the first jump back of the time display. A loop that is saved in the track, and on a Mac the loop buttons of the FLX4, tell it earlier.
+
+**The picture measures the computer.** Quality is *Automatic*: behind the loading screen the app draws the club in two sizes and measures the time. A fast computer keeps everything. Others give up pixels first (a Retina screen has plenty), then smooth edges, then people. During a set the quality only goes down, at most once a minute, and only when the graphics chip stays behind for six seconds. A quality chosen by hand stays.
+
+**People are drawn from one side.** Only their hair, made of flat cards, needs both. Every card has a twin that faces the other way, so the graphics chip can leave out the far side of everybody. That saves 2 to 3 ms per picture on an Apple M3 Pro, and nobody can see it.
+
+**The sound is late, and that is measured.** With PC MASTER OUT it arrives about 90 ms after the time on rekordbox's display. The app compares every kick it hears with the waveform of the track and corrects the delay by itself. On a Mac there is nothing to correct: the app gets the sound at the moment rekordbox makes it.
 
 ## How it looks and sounds
 
@@ -74,9 +80,9 @@ Each of them can be missing, and the show goes on with the others.
 
 **Care for people with epilepsy.** The entrance asks before the first strobe. *Reduced flashing* replaces strobes with slow changes. `tools/light-levels.mjs` counts the flashes per second.
 
-## What two real sets taught us
+## What real sets taught us
 
-They are listed with their tests in [ARCHITECTURE.md](ARCHITECTURE.md#what-two-real-sets-taught-us).
+It is listed with the tests in [ARCHITECTURE.md](ARCHITECTURE.md#what-real-sets-taught-us).
 
 ## Without the helper: what the sound alone can do
 

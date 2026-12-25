@@ -6,7 +6,7 @@ Everything a developer needs, from a fresh computer to a file that can be given 
 
 | | Windows | Mac |
 |---|---|---|
-| [Node.js 24](https://nodejs.org) or newer | yes | yes |
+| [Node.js 24](https://nodejs.org) or newer (22 is too old) | yes | yes |
 | [.NET 10 SDK](https://dotnet.microsoft.com/download) | yes, for the input helper | yes, for the input helper. Without it the app follows the sound alone |
 | Apple's command line tools: `xcode-select --install` | | yes, for the helper, the Mac package and the checks |
 | [Google Chrome](https://www.google.com/chrome/) | only for the tests that use a browser | same |
@@ -15,7 +15,7 @@ Everything a developer needs, from a fresh computer to a file that can be given 
 
 The finished app needs none of this.
 
-.NET for one user of a Mac, without an administrator's password: `curl -fsSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 10.0`. It goes into `~/.dotnet`, and the build finds it there.
+.NET for one user of a Mac, without an administrator's password: `curl -fsSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 10.0`. It goes into `~/.dotnet`, and the build finds it there. If you choose other folders, for .NET or for its packages (`NUGET_PACKAGES`), their paths must not contain a space, or linking the helper fails.
 
 ## Start it
 
@@ -62,7 +62,8 @@ node tools/light-levels.mjs --from 318                                          
 node tools/sound-levels.mjs --from 150                                                       loudness of music and crowd
 node tools/live-log.mjs --seconds 60 --trace set.json                                        what the club would do with the set that plays in rekordbox (Windows)
 node tools/replay.mjs set.json                                                               what today's brain does with that recorded set, in a second
-node tools/replay.mjs set.json --sound 1                                                     the same without rekordbox's data: what a Mac makes of it
+node tools/replay.mjs set.json --sound 1                                                     the same without rekordbox's data: what the sound alone makes of it
+node tools/replay.mjs set.json --mac 1                                                       for a set that was recorded on a Mac
 node tools/hear.mjs track.mp3 --bpm 126                                                      what the crowd hears in a record: tempo, kicks, parts, drops (needs ffmpeg)
 ```
 
